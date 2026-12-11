@@ -1,7 +1,9 @@
 ## Seit 1.6.0
 
 - Position nur noch über GPS, auch für das Wetter ohne Fix. Der Hinweis in den Einstellungen sagte noch „Fused-Location-Provider“, das war veraltet.
+- Neue Kachel „Kurs & Position“ (unter Dashboard, ab Werk aus): Kurs über Grund (COG) und Position in Grad und Dezimalminuten wie auf Seekarten. Ist sie an, steht oben SOG vor der Einheit.
 
 ## Since 1.6.0
 
 - Location from GPS only, also for the weather before a fix. The settings note still said "fused location provider", which was outdated.
+- New tile "Course & position" (under Dashboard, off by default): course over ground (COG) and position in degrees and decimal minutes as on nautical charts. With it on, SOG appears before the unit at the top.

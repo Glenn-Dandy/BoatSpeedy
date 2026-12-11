@@ -113,6 +113,8 @@ data class Settings(
     val showRangeTile: Boolean = true,
     val showMapTile: Boolean = true,
     val showTripTile: Boolean = true,
+    /** Kurs (COG) und Position (DDM), ab Werk aus. */
+    val showCourseTile: Boolean = false,
     /** Reihenfolge der Kacheln, siehe [de.kewl.boatspeedy.ui.reihenfolgeAus]; leer = Standard. */
     val dashboardOrder: String = "",
     /** Stufe der Kartenhöhe, Index in [de.kewl.boatspeedy.ui.KARTEN_HOEHEN_DP]. */

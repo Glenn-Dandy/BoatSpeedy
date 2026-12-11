@@ -179,6 +179,7 @@ fun DashboardSettingsScreen(
     onShowMapTile: (Boolean) -> Unit,
     onShowTripTile: (Boolean) -> Unit,
     onShowSatDetails: (Boolean) -> Unit,
+    onShowCourseTile: (Boolean) -> Unit,
     onResetLayout: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -232,6 +233,7 @@ fun DashboardSettingsScreen(
         SwitchRow(stringResource(R.string.tile_map), settings.showMapTile, onShowMapTile)
         SwitchRow(stringResource(R.string.tile_trip), settings.showTripTile, onShowTripTile)
         SwitchRow(stringResource(R.string.show_sat_details), settings.showSatDetails, onShowSatDetails)
+        SwitchRow(stringResource(R.string.tile_course), settings.showCourseTile, onShowCourseTile)
         Text(
             stringResource(R.string.dashboard_edit_how),
             style = MaterialTheme.typography.bodySmall,

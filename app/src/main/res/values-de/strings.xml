@@ -96,6 +96,10 @@
     <string name="tile_range">Reichweite &amp; Zeit</string>
     <string name="tile_map">Karte</string>
     <string name="tile_trip">Fahrt</string>
+    <string name="tile_course">Kurs &amp; Position</string>
+    <string name="course_cog">Kurs (COG)</string>
+    <string name="course_position">Position</string>
+    <string name="speed_sog_unit">SOG %1$s</string>
     <string name="dashboard_edit_done">Fertig</string>
     <string name="dashboard_edit_move">Verschieben</string>
     <string name="dashboard_edit_hide">Ausblenden</string>

@@ -33,6 +33,7 @@ class SettingsRepository(private val context: Context) {
         val SHOW_RANGE_TILE = booleanPreferencesKey("show_range_tile")
         val SHOW_MAP_TILE = booleanPreferencesKey("show_map_tile")
         val SHOW_TRIP_TILE = booleanPreferencesKey("show_trip_tile")
+        val SHOW_COURSE_TILE = booleanPreferencesKey("show_course_tile")
         val DASHBOARD_ORDER = stringPreferencesKey("dashboard_order")
         val MAP_TILE_SIZE = intPreferencesKey("map_tile_size")
         val TRACK_COLOR = stringPreferencesKey("track_color")
@@ -80,6 +81,7 @@ class SettingsRepository(private val context: Context) {
             showRangeTile = p[Keys.SHOW_RANGE_TILE] ?: true,
             showMapTile = p[Keys.SHOW_MAP_TILE] ?: true,
             showTripTile = p[Keys.SHOW_TRIP_TILE] ?: true,
+            showCourseTile = p[Keys.SHOW_COURSE_TILE] ?: false,
             dashboardOrder = p[Keys.DASHBOARD_ORDER] ?: "",
             mapTileSize = p[Keys.MAP_TILE_SIZE] ?: 1,
             trackColor = p[Keys.TRACK_COLOR]?.let { enumOrNull<TrackColor>(it) } ?: TrackColor.BLUE,
@@ -128,6 +130,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setShowRangeTile(value: Boolean) = edit { it[Keys.SHOW_RANGE_TILE] = value }
     suspend fun setShowMapTile(value: Boolean) = edit { it[Keys.SHOW_MAP_TILE] = value }
     suspend fun setShowTripTile(value: Boolean) = edit { it[Keys.SHOW_TRIP_TILE] = value }
+    suspend fun setShowCourseTile(value: Boolean) = edit { it[Keys.SHOW_COURSE_TILE] = value }
     suspend fun setDashboardOrder(value: String) = edit { it[Keys.DASHBOARD_ORDER] = value }
     suspend fun setMapTileSize(value: Int) = edit { it[Keys.MAP_TILE_SIZE] = value }
     suspend fun setTrackColor(value: TrackColor) = edit { it[Keys.TRACK_COLOR] = value.name }

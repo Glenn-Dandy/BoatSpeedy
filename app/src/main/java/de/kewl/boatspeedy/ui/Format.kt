@@ -25,3 +25,27 @@ fun formatDuration(ms: Long): String {
     return if (h > 0) String.format(Locale.getDefault(), "%d:%02d:%02d", h, m, s)
     else String.format(Locale.getDefault(), "%d:%02d", m, s)
 }
+
+/** Unter 0,5 m/s (knapp 1 kn) springt der GPS-Kurs zufällig, dann zeigen wir keinen. */
+const val COG_MIN_SPEED_MS = 0.5f
+
+/** Kurs über Grund dreistellig, „237°“, „005°“; zu langsam oder ohne Kurs „---°“. */
+fun formatCog(bearingDeg: Float?, speedMs: Float?): String {
+    if (bearingDeg == null || speedMs == null || speedMs < COG_MIN_SPEED_MS) return "---°"
+    val deg = ((bearingDeg.roundToInt() % 360) + 360) % 360
+    return String.format(Locale.US, "%03d°", deg)
+}
+
+/**
+ * Grad und Dezimalminuten (DDM) wie auf Seekarten: „40°58.123′ N“, „028°47.456′ E“.
+ * [degDigits] ist 2 für die Breite, 3 für die Länge.
+ */
+fun formatDdm(value: Double?, pos: Char, neg: Char, degDigits: Int): String {
+    if (value == null) return "--°--.---′ $pos"
+    val hemi = if (value >= 0) pos else neg
+    val abs = kotlin.math.abs(value)
+    var deg = kotlin.math.floor(abs).toInt()
+    var min = Math.round((abs - deg) * 60_000.0) / 1000.0
+    if (min >= 60.0) { deg += 1; min = 0.0 }
+    return String.format(Locale.US, "%0${degDigits}d°%06.3f′ %c", deg, min, hemi)
+}

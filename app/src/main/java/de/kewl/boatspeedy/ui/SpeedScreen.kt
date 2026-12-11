@@ -99,6 +99,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -177,6 +178,7 @@ fun DashboardScreen(
         DashboardTile.MAP -> aktuelleSettings.showMapTile
         DashboardTile.TRIP -> aktuelleSettings.showTripTile
         DashboardTile.GPS -> aktuelleSettings.showSatDetails
+        DashboardTile.COURSE -> aktuelleSettings.showCourseTile
     }
     val hoehen = remember { mutableStateMapOf<DashboardTile, Int>() }
     // Die Karte gleitet in ihre Stufe. Beim Ziehen folgt nur ein leichter Rahmen dem
@@ -374,7 +376,12 @@ fun DashboardScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = settings.unit.label,
+                        // Mit der Kurs-Kachel steht SOG davor, als Gegenstück zu COG.
+                        text = if (settings.showCourseTile) {
+                            stringResource(R.string.speed_sog_unit, settings.unit.label)
+                        } else {
+                            settings.unit.label
+                        },
                         fontSize = 28.sp,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                     )
@@ -508,6 +515,7 @@ fun DashboardScreen(
                                             onStop = onStopTrip,
                                         )
                                         DashboardTile.GPS -> GpsTile(gps)
+                                        DashboardTile.COURSE -> CourseTile(gps)
                                     }
                                 }
                                 Spacer(Modifier.height(12.dp))
@@ -747,6 +755,40 @@ private fun BoxScope.KartenGroesse(
 }
 
 /** Fix, Satelliten und Genauigkeit als Kachel. */
+/** Kurs über Grund groß links, Position in Grad und Dezimalminuten rechts. */
+@Composable
+private fun CourseTile(gps: GpsState) {
+    val matt = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.course_cog), fontSize = 14.sp, color = matt)
+                Text(
+                    formatCog(gps.bearingDeg, gps.speedMs),
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(stringResource(R.string.course_position), fontSize = 14.sp, color = matt)
+                Text(
+                    formatDdm(gps.latitude, 'N', 'S', 2),
+                    fontSize = 20.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+                Text(
+                    formatDdm(gps.longitude, 'E', 'W', 3),
+                    fontSize = 20.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun GpsTile(gps: GpsState) {
     Card(modifier = Modifier.fillMaxWidth()) {

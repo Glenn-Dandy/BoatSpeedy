@@ -570,6 +570,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowRangeTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowRangeTile(v) }
     fun setShowMapTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowMapTile(v) }
     fun setShowTripTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowTripTile(v) }
+    fun setShowCourseTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowCourseTile(v) }
     fun setDashboardOrder(v: String) = viewModelScope.launch { settingsRepo.setDashboardOrder(v) }
     fun setMapTileSize(v: Int) = viewModelScope.launch { settingsRepo.setMapTileSize(v) }
 
@@ -580,11 +581,12 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
         DashboardTile.MAP -> setShowMapTile(sichtbar)
         DashboardTile.TRIP -> setShowTripTile(sichtbar)
         DashboardTile.GPS -> setShowSatDetails(sichtbar)
+        DashboardTile.COURSE -> setShowCourseTile(sichtbar)
     }
 
-    /** Anordnung ab Werk: alle Kacheln sichtbar, Standardreihenfolge, Karte in mittlerer Größe. */
+    /** Anordnung ab Werk: alle Kacheln sichtbar außer Kurs und Position, Standardreihenfolge, Karte in mittlerer Größe. */
     fun resetDashboardLayout() = viewModelScope.launch {
-        DashboardTile.entries.forEach { setTileVisible(it, true) }
+        DashboardTile.entries.forEach { setTileVisible(it, it != DashboardTile.COURSE) }
         settingsRepo.setDashboardOrder("")
         settingsRepo.setMapTileSize(1)
     }

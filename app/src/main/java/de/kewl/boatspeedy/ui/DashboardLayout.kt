@@ -10,6 +10,7 @@ enum class DashboardTile(val key: String) {
     MAP("map"),
     TRIP("trip"),
     GPS("gps"),
+    COURSE("course"),
 }
 
 /** Reihenfolge ab Werk, so wie die Kacheln vor dem Anordnen standen. */
@@ -19,6 +20,7 @@ val STANDARD_REIHENFOLGE = listOf(
     DashboardTile.MAP,
     DashboardTile.TRIP,
     DashboardTile.GPS,
+    DashboardTile.COURSE,
 )
 
 /**

@@ -374,6 +374,7 @@ private fun BoatSpeedyApp(
                         onShowTripTile = vm::setShowTripTile,
                         onResetLayout = { vm.resetDashboardLayout() },
                         onShowSatDetails = vm::setShowSatDetails,
+                        onShowCourseTile = vm::setShowCourseTile,
                         onBack = { screen = Screen.SETTINGS },
                     )
 
