@@ -336,7 +336,11 @@ fun GpsSettingsScreen(
         )
         InfoValueRow(
             stringResource(R.string.gps_course),
-            gps.bearingDeg?.let { "${it.roundToInt()}° ${compass(it)}" } ?: "--",
+            // Genauigkeit nur, wenn das Handy sie meldet; zum Prüfen der ±10°-Grenze der Kurs-Kachel.
+            gps.bearingDeg?.let { b ->
+                "${b.roundToInt()}° ${compass(b)}" +
+                    (gps.bearingAccuracyDeg?.let { " ±${it.roundToInt()}°" } ?: "")
+            } ?: "--",
         )
         InfoValueRow(
             stringResource(R.string.gps_signal),
