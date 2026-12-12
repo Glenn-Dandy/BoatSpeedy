@@ -43,4 +43,14 @@ class CourseFormatTest {
         assertEquals("---°", formatCog(237f, 0.4f))
         assertEquals("237°", formatCog(237f, 0.5f))
     }
+
+    @Test
+    fun `unter einem Knoten nur mit gemeldeter Genauigkeit bis 10 Grad`() {
+        assertEquals("237°", formatCog(237f, 0.2f, 8f))
+        assertEquals("237°", formatCog(237f, 0.2f, 10f))
+        assertEquals("---°", formatCog(237f, 0.2f, 12f))
+        assertEquals("---°", formatCog(237f, 0.2f, null))
+        // Ab 1 kn immer, auch wenn die Genauigkeit schlechter ist.
+        assertEquals("237°", formatCog(237f, 0.6f, 25f))
+    }
 }

@@ -36,6 +36,7 @@ class LocationProvider(private val context: Context) {
         val latitude: Double?,
         val longitude: Double?,
         val bearingDeg: Float?,
+        val bearingAccuracyDeg: Float?,
         val altitudeM: Double?,
         val fixNanos: Long,
     )
@@ -53,6 +54,7 @@ class LocationProvider(private val context: Context) {
         latitude = latitude,
         longitude = longitude,
         bearingDeg = if (hasBearing()) bearing else null,
+        bearingAccuracyDeg = if (hasBearingAccuracy()) bearingAccuracyDegrees else null,
         altitudeM = if (hasAltitude()) altitude else null,
         fixNanos = elapsedRealtimeNanos,
     )
@@ -128,6 +130,7 @@ class LocationProvider(private val context: Context) {
             satellitesVisible = gnss.visible,
             hasFix = loc.speedMs != null,
             bearingDeg = loc.bearingDeg,
+            bearingAccuracyDeg = loc.bearingAccuracyDeg,
             altitudeM = loc.altitudeM,
             cn0DbHz = gnss.cn0DbHz,
             constellations = gnss.constellations,

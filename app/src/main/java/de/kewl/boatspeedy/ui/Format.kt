@@ -26,12 +26,20 @@ fun formatDuration(ms: Long): String {
     else String.format(Locale.getDefault(), "%d:%02d", m, s)
 }
 
-/** Unter 0,5 m/s (knapp 1 kn) springt der GPS-Kurs zufällig, dann zeigen wir keinen. */
+/** Ab 0,5 m/s (knapp 1 kn) zeigen wir den Kurs immer. */
 const val COG_MIN_SPEED_MS = 0.5f
 
-/** Kurs über Grund dreistellig, „237°“, „005°“; zu langsam oder ohne Kurs „---°“. */
-fun formatCog(bearingDeg: Float?, speedMs: Float?): String {
-    if (bearingDeg == null || speedMs == null || speedMs < COG_MIN_SPEED_MS) return "---°"
+/** Darunter nur, wenn das Handy ihn auf ±10° oder besser meldet. */
+const val COG_MAX_ACCURACY_DEG = 10f
+
+/**
+ * Kurs über Grund dreistellig, „237°“, „005°“. Unter 1 kn springt der GPS-Kurs, dann nur
+ * mit gemeldeter Genauigkeit bis ±10°, sonst „---°“. Ungeglättet, damit er sofort folgt.
+ */
+fun formatCog(bearingDeg: Float?, speedMs: Float?, bearingAccuracyDeg: Float? = null): String {
+    if (bearingDeg == null || speedMs == null) return "---°"
+    val genau = bearingAccuracyDeg != null && bearingAccuracyDeg <= COG_MAX_ACCURACY_DEG
+    if (speedMs < COG_MIN_SPEED_MS && !genau) return "---°"
     val deg = ((bearingDeg.roundToInt() % 360) + 360) % 360
     return String.format(Locale.US, "%03d°", deg)
 }

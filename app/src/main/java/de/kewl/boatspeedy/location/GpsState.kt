@@ -10,6 +10,7 @@ data class GpsState(
     val satellitesVisible: Int = 0,    // sichtbare Satelliten
     val hasFix: Boolean = false,
     val bearingDeg: Float? = null,     // Kurs über Grund in Grad (0 = Nord)
+    val bearingAccuracyDeg: Float? = null, // Genauigkeit des Kurses in Grad, wenn das Handy sie meldet
     val altitudeM: Double? = null,     // Höhe über dem Meeresspiegel in m
     val cn0DbHz: Float? = null,        // Ø Signalstärke der genutzten Satelliten (dB-Hz)
     val constellations: List<String> = emptyList(), // Systeme im Fix (GPS, Galileo, …)

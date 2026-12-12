@@ -767,7 +767,7 @@ private fun CourseTile(gps: GpsState) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.course_cog), fontSize = 14.sp, color = matt)
                 Text(
-                    formatCog(gps.bearingDeg, gps.speedMs),
+                    formatCog(gps.bearingDeg, gps.speedMs, gps.bearingAccuracyDeg),
                     fontSize = 40.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
