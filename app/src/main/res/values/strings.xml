@@ -108,7 +108,7 @@
     <string name="dashboard_edit_show">Show</string>
     <string name="dashboard_hidden">Hidden</string>
     <string name="dashboard_edit_resize">Drag to resize</string>
-    <string name="dashboard_edit_how">To arrange, hold a tile on the dashboard still for three seconds.</string>
+    <string name="dashboard_edit_how">To move tiles, press and hold a tile on the dashboard for three seconds.</string>
     <string name="dashboard_reset">Reset arrangement</string>
     <string name="cat_gps_desc">Satellites, accuracy, course, signal</string>
     <string name="live_map">Navigation</string>

@@ -106,7 +106,7 @@
     <string name="dashboard_edit_show">Einblenden</string>
     <string name="dashboard_hidden">Ausgeblendet</string>
     <string name="dashboard_edit_resize">Größe ziehen</string>
-    <string name="dashboard_edit_how">Zum Anordnen eine Kachel auf dem Dashboard drei Sekunden ruhig halten.</string>
+    <string name="dashboard_edit_how">Kacheln verschieben: auf dem Dashboard drei Sekunden lang auf eine Kachel drücken.</string>
     <string name="dashboard_reset">Anordnung zurücksetzen</string>
     <string name="cat_gps_desc">Satelliten, Genauigkeit, Kurs, Signal</string>
     <string name="live_map">Navigation</string>
