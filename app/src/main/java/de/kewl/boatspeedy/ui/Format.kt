@@ -34,7 +34,7 @@ const val COG_MAX_ACCURACY_DEG = 10f
 
 /**
  * Kurs über Grund dreistellig, „237°“, „005°“. Unter 1 kn springt der GPS-Kurs, dann nur
- * mit gemeldeter Genauigkeit bis ±10°, sonst „---°“. Ungeglättet, damit er sofort folgt.
+ * mit gemeldeter Genauigkeit bis ±10°, sonst „---°“. Geglättet wird vorher ([CourseSmoother]).
  */
 fun formatCog(bearingDeg: Float?, speedMs: Float?, bearingAccuracyDeg: Float? = null): String {
     if (bearingDeg == null || speedMs == null) return "---°"

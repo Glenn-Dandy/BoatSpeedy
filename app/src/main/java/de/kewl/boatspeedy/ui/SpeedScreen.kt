@@ -759,6 +759,9 @@ private fun BoxScope.KartenGroesse(
 @Composable
 private fun CourseTile(gps: GpsState) {
     val matt = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    // Einmal je neuer Messung, nicht bei jedem Neuzeichnen.
+    val glaetter = remember { CourseSmoother() }
+    val kurs = remember(gps.fixNanos) { glaetter.add(gps.bearingDeg, gps.speedMs, gps.fixNanos) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -767,7 +770,7 @@ private fun CourseTile(gps: GpsState) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.course_cog), fontSize = 14.sp, color = matt)
                 Text(
-                    formatCog(gps.bearingDeg, gps.speedMs, gps.bearingAccuracyDeg),
+                    formatCog(kurs, gps.speedMs, gps.bearingAccuracyDeg),
                     fontSize = 40.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
