@@ -1,68 +1,63 @@
 package de.kewl.boatspeedy
 
-import de.kewl.boatspeedy.ui.blasseKarteMatrix
-import de.kewl.boatspeedy.ui.dunkleKarteMatrix
+import de.kewl.boatspeedy.ui.kartenfarbe
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Rechnet die Matrix auf Farben der OSM-Karte, so wie Android es tut. */
+/** Rechnet Farben der OSM-Karte um und prüft, was auf dem Wasser zählt. */
 class MapColorsTest {
 
-    private val hell = blasseKarteMatrix()
-    private val dunkel = dunkleKarteMatrix()
+    private fun farbe(rgb: Int, dunkel: Boolean = false): Triple<Int, Int, Int> {
+        val f = kartenfarbe(0xff000000.toInt() or rgb, dunkel)
+        assertEquals("Deckkraft", 0xff, f ushr 24)
+        return Triple(f shr 16 and 0xff, f shr 8 and 0xff, f and 0xff)
+    }
 
-    private fun farbe(r: Int, g: Int, b: Int, m: FloatArray = hell) = (0..2).map { z ->
-        (m[z * 5] * r + m[z * 5 + 1] * g + m[z * 5 + 2] * b + m[z * 5 + 4]).toInt().coerceIn(0, 255)
+    private fun hell(f: Triple<Int, Int, Int>) = 0.213 * f.first + 0.715 * f.second + 0.072 * f.third
+
+    @Test
+    fun `Wasser bekommt genau die gewaehlte Farbe`() {
+        assertEquals(Triple(92, 176, 220), farbe(0xaad3df))
+        assertEquals(Triple(26, 64, 155), farbe(0xaad3df, dunkel = true))
     }
 
     @Test
-    fun `Wasser wird deutlich blau`() {
-        val (r, g, b) = farbe(0xaa, 0xd3, 0xdf)
-        assertTrue("$r $g $b", r in 90..115 && g in 172..192 && b in 212..230)
-    }
-
-    @Test
-    fun `Strassen und Flaechen werden blass`() {
-        // Hauptstrasse, Landstrasse, Wohngebiet
-        for ((r, g, b) in listOf(Triple(0xfc, 0xd6, 0xa4), Triple(0xf7, 0xfa, 0xbf), Triple(0xe0, 0xdf, 0xdf))) {
-            assertTrue(farbe(r, g, b).all { it >= 185 })
+    fun `Wald, Wiese und Park bleiben gruen`() {
+        for (rgb in listOf(0xadd19e, 0xcdebb0, 0xc8facc)) for (dunkel in listOf(false, true)) {
+            val (r, g, b) = farbe(rgb, dunkel)
+            assertTrue("$r $g $b", g > r && g > b)
         }
     }
 
     @Test
-    fun `Wald, Wiese und Park bleiben gruen, nur blasser`() {
-        for ((r, g, b) in listOf(Triple(0xad, 0xd1, 0x9e), Triple(0xcd, 0xeb, 0xb0), Triple(0xc8, 0xfa, 0xcc))) {
-            val (nr, ng, nb) = farbe(r, g, b)
-            assertTrue("$nr $ng $nb", ng >= nr + 9 && ng >= nb + 9)
-            assertTrue("$nr $ng $nb", nr + ng + nb > r + g + b - 40)
+    fun `Uferwege heben sich vom Gruen ab`() {
+        // Fussweg #FA8072 auf Wald #ADD19E: deutlich roeter, nicht gelb.
+        val (wegR, wegG, wegB) = farbe(0xfa8072)
+        val (waldR, waldG, _) = farbe(0xadd19e)
+        assertTrue(wegR - waldR >= 30 && waldG - wegG >= 30)
+        assertTrue(abs(wegG - wegB) <= 20)
+    }
+
+    @Test
+    fun `Bundesstrassen sind nachts nicht dunkelrot`() {
+        for (rgb in listOf(0xe892a2, 0xf9b29c, 0xfcd6a4)) {
+            val (r, g, _) = farbe(rgb, dunkel = true)
+            assertTrue("$r $g", g * 10 >= r * 6)
         }
     }
 
     @Test
-    fun `Schrift bleibt lesbar und die Deckkraft gleich`() {
-        assertTrue(farbe(0, 0, 0).all { it <= 60 })
-        assertEquals(listOf(0f, 0f, 0f, 1f, 0f), hell.slice(15..19))
+    fun `Gewaessernamen sind auf dem Wasser lesbar`() {
+        assertTrue(hell(farbe(0xaad3df)) - hell(farbe(0x4d80b3)) >= 80)
+        assertTrue(hell(farbe(0x4d80b3, true)) - hell(farbe(0xaad3df, true)) >= 80)
     }
 
     @Test
-    fun `im dunklen Design leuchtet nur das Wasser`() {
-        val (r, g, b) = farbe(0xaa, 0xd3, 0xdf, dunkel)
-        assertTrue("$r $g $b", r in 20..32 && g in 58..70 && b in 148..162)
-        // Weisser Grund, Hauptstrasse und Park bleiben dunkel, schwarze Schrift wird hell.
-        for ((x, y, z) in listOf(Triple(255, 255, 255), Triple(0xfc, 0xd6, 0xa4), Triple(0xc8, 0xfa, 0xcc))) {
-            assertTrue(farbe(x, y, z, dunkel).all { it <= 105 })
-        }
-        assertTrue(farbe(0, 0, 0, dunkel).all { it >= 175 })
-        assertEquals(listOf(0f, 0f, 0f, 1f, 0f), dunkel.slice(15..19))
+    fun `Schwarz und Weiss`() {
+        assertTrue(hell(farbe(0x000000)) <= 45 && hell(farbe(0xffffff)) in 235.0..252.0)
+        assertTrue(hell(farbe(0x000000, true)) >= 200 && hell(farbe(0xffffff, true)) <= 35)
     }
 
-    @Test
-    fun `im dunklen Design sind grosse Strassen ocker statt rot`() {
-        // Autobahn, Bundesstrasse, Hauptstrasse
-        for ((r, g, b) in listOf(Triple(0xe8, 0x92, 0xa2), Triple(0xf9, 0xb2, 0x9c), Triple(0xfc, 0xd6, 0xa4))) {
-            val (nr, ng, nb) = farbe(r, g, b, dunkel)
-            assertTrue("$nr $ng $nb", ng * 10 >= nr * 6)
-        }
-    }
+    private fun abs(x: Int) = kotlin.math.abs(x)
 }

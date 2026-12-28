@@ -43,7 +43,6 @@ import org.osmdroid.config.Configuration
 import androidx.compose.runtime.withFrameNanos
 import de.kewl.boatspeedy.nav.DeadReckoner
 import org.osmdroid.tileprovider.MapTileProviderBasic
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.views.overlay.TilesOverlay
 import org.osmdroid.util.GeoPoint
@@ -193,7 +192,6 @@ fun OsmMap(
             tileDownloadMaxQueueSize = 400
         }
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(interactive)
             setTilesScaledToDpi(true)
             setZoomRounding(true)
@@ -971,7 +969,6 @@ fun AnchorMap(
             osmdroidTileCache = File(osmdroidBasePath, "tiles")
         }
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
             setTilesScaledToDpi(true)
             setZoomRounding(true)

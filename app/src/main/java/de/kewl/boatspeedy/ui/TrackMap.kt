@@ -14,7 +14,6 @@ import de.kewl.boatspeedy.R
 import de.kewl.boatspeedy.trip.SavedTrip
 import de.kewl.boatspeedy.trip.TrackPoint
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -47,7 +46,6 @@ fun TrackMap(
             osmdroidTileCache = File(osmdroidBasePath, "tiles")
         }
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(interactive)
             setTilesScaledToDpi(true)
             setZoomRounding(true)
