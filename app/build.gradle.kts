@@ -99,6 +99,16 @@ android {
             initWith(getByName("release"))
             versionNameSuffix = "-dev" + (project.findProperty("devBuild") ?: "")
         }
+        // Probe der Vektorkarte: eigenes Paket, damit sie neben der normalen App liegt.
+        // Bauen: ./gradlew assembleVektor -PvektorBuild=<n>
+        create("vektor") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".vektor"
+            versionNameSuffix = "-vektor" + (project.findProperty("vektorBuild") ?: "")
+            resValue("string", "app_name", "BoatSpeedy Vektor")
+            // Handys sind ARM; x86 braucht nur der Emulator, und den bedient der Debug-Typ.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        }
     }
 
     compileOptions {
@@ -131,6 +141,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.osmdroid.android)
+    implementation(libs.maplibre.android)
 
     // Nur für `./gradlew test` – landet nicht in der App und ändert das Release-APK nicht.
     testImplementation(libs.junit)

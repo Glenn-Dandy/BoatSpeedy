@@ -87,11 +87,12 @@ import de.kewl.boatspeedy.ui.SpeedViewModel
 import de.kewl.boatspeedy.ui.TripDetailScreen
 import de.kewl.boatspeedy.ui.TripMapScreen
 import de.kewl.boatspeedy.ui.TripsScreen
+import de.kewl.boatspeedy.ui.VectorMapScreen
 import de.kewl.boatspeedy.ui.theme.BoatSpeedyTheme
 import de.kewl.boatspeedy.util.LanguageHelper
 import kotlinx.coroutines.launch
 
-private enum class Screen { SPEED, LIVE_MAP, TRIPS, TRIP_DETAIL, TRIP_MAP, ROUTE_DETAIL, ROUTE_MAP, BATTERY, ANCHOR, SETTINGS, SETTINGS_DASHBOARD, SETTINGS_NOTIF, SETTINGS_GENERAL, SETTINGS_TRACKS, SETTINGS_GPS, SETTINGS_NAV, SETTINGS_MAPDATA, SETTINGS_APPEARANCE, SETTINGS_DEV, WEATHER, ABOUT }
+private enum class Screen { SPEED, LIVE_MAP, VECTOR_MAP, TRIPS, TRIP_DETAIL, TRIP_MAP, ROUTE_DETAIL, ROUTE_MAP, BATTERY, ANCHOR, SETTINGS, SETTINGS_DASHBOARD, SETTINGS_NOTIF, SETTINGS_GENERAL, SETTINGS_TRACKS, SETTINGS_GPS, SETTINGS_NAV, SETTINGS_MAPDATA, SETTINGS_APPEARANCE, SETTINGS_DEV, WEATHER, ABOUT }
 
 class MainActivity : ComponentActivity() {
     // Von außen zum Import übergebene GPX-Datei (Öffnen-mit / Teilen an BoatSpeedy).
@@ -328,6 +329,7 @@ private fun BoatSpeedyApp(
                         HorizontalDivider()
                         DrawerItem(R.string.nav_speed, Icons.Filled.Speed, screen == Screen.SPEED) { goTo(Screen.SPEED) }
                         DrawerItem(R.string.live_map, Icons.Filled.Map, screen == Screen.LIVE_MAP) { goTo(Screen.LIVE_MAP) }
+                        DrawerItem(R.string.vector_map, Icons.Filled.Map, screen == Screen.VECTOR_MAP) { goTo(Screen.VECTOR_MAP) }
                         DrawerItem(R.string.nav_trips, Icons.Filled.Route, screen.name.startsWith("TRIP") || screen.name.startsWith("ROUTE")) { goTo(Screen.TRIPS) }
                         DrawerItem(R.string.nav_battery, Icons.Filled.BatteryFull, screen == Screen.BATTERY) { goTo(Screen.BATTERY) }
                         DrawerItem(R.string.nav_anchor, Icons.Filled.Anchor, screen == Screen.ANCHOR) { goTo(Screen.ANCHOR) }
@@ -581,6 +583,13 @@ private fun BoatSpeedyApp(
                         onCraft = vm::setCraft,
                         onSaveRoute = { t, name -> vm.saveRoute(t, name) },
                         onBack = { screen = Screen.SPEED },
+                    )
+
+                    Screen.VECTOR_MAP -> VectorMapScreen(
+                        lat = gps.latitude,
+                        lon = gps.longitude,
+                        bearingDeg = gps.bearingDeg,
+                        onOpenMenu = { openDrawer() },
                     )
 
                     Screen.BATTERY -> BatteryScreen(

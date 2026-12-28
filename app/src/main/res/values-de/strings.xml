@@ -110,6 +110,8 @@
     <string name="dashboard_reset">Anordnung zurücksetzen</string>
     <string name="cat_gps_desc">Satelliten, Genauigkeit, Kurs, Signal</string>
     <string name="live_map">Navigation</string>
+    <string name="vector_map">Vektorkarte (Probe)</string>
+    <string name="vector_map_center">Meine Position</string>
     <string name="gps_live_title">GPS live</string>
     <string name="gps_satellites">Satelliten</string>
     <string name="accuracy_label_short">Genauigkeit</string>
