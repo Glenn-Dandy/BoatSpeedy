@@ -194,7 +194,6 @@ fun OsmMap(
         }
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
-            blasseGrundkarte()
             setMultiTouchControls(interactive)
             setTilesScaledToDpi(true)
             setZoomRounding(true)
@@ -204,6 +203,7 @@ fun OsmMap(
             )
         }
     }
+    Kartenfarben(mapView)
     /**
      * OpenSeaMap liefert die Seezeichen als fertige, durchsichtige Kachelebene, eigene
      * Symbole zu zeichnen wäre viel Arbeit für ein schlechteres Ergebnis. Die Kacheln
@@ -972,13 +972,13 @@ fun AnchorMap(
         }
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
-            blasseGrundkarte()
             setMultiTouchControls(true)
             setTilesScaledToDpi(true)
             setZoomRounding(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
         }
     }
+    Kartenfarben(mapView)
     var centered by remember { mutableStateOf(false) }
     val boatMarker = remember(mapView) {
         Marker(mapView).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) }
