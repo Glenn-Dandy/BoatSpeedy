@@ -5,7 +5,7 @@ package de.kewl.boatspeedy.trip
  * Die Fahrten werden nach Startzeit sortiert; die Track-Punkte behalten ihre echten
  * Zeitpunkte (auf den gemeinsamen Start umgerechnet).
  *
- * Zeiten: **Fahrzeiten** und **Pausen der Einzelfahrten** werden getrennt addiert; die
+ * Zeiten: Fahrzeiten und Pausen der Einzelfahrten werden getrennt addiert; die
  * Lücke zwischen den Fahrten (App war gestoppt) zählt nicht mit.
  */
 fun mergeTrips(trips: List<SavedTrip>): SavedTrip? {
@@ -24,7 +24,7 @@ fun mergeTrips(trips: List<SavedTrip>): SavedTrip? {
     }
 
     val distance = sorted.sumOf { it.distanceM }
-    // Fahrzeiten addieren, Pausen der Einzelfahrten addieren – die Lücke ZWISCHEN den
+    // Fahrzeiten addieren, Pausen der Einzelfahrten addieren, die Lücke ZWISCHEN den
     // Fahrten (App war gestoppt) zählt bewusst NICHT mit.
     val duration = sorted.sumOf { it.durationMs }
     val pause = sorted.sumOf { (it.totalMs - it.durationMs).coerceAtLeast(0L) }

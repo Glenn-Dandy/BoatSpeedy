@@ -1,0 +1,5 @@
+1.6.1
+* Karte in eigenen Farben: Wasser kräftig blau, im dunklen Design auch die Karte dunkel
+* Neue Kachel „Kurs & Position“ mit COG und Dezimalminuten, ab Werk aus
+* Position nur noch über GPS
+* GPX-Import: kein Absturz mehr bei kaputten Dateien

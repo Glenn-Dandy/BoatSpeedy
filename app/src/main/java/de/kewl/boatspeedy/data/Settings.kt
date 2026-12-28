@@ -48,7 +48,7 @@ enum class NotifField(val line: Int) {
 /** Wonach die Karte ausgerichtet wird. */
 enum class MapOrientation { NORTH, COURSE }
 
-/** Womit gefahren wird – bestimmt, welche Wasserwege für die Route in Frage kommen. */
+/** Womit gefahren wird, bestimmt, welche Wasserwege für die Route in Frage kommen. */
 enum class Craft { MOTORBOAT, CANOE }
 
 enum class TrackColor(val argb: Int) {
@@ -75,12 +75,12 @@ enum class BankMode { SINGLE, PARALLEL, SERIES }
 /** Eine dauerhaft gespeicherte Batterie (Adresse ist der stabile Schlüssel). */
 data class SavedBattery(
     val address: String,
-    /** Anzeigename – frei umbenennbar. */
+    /** Anzeigename, frei umbenennbar. */
     val name: String,
     val active: Boolean = true,
     /** Ursprünglicher BLE-Name (Typ, z. B. „DP04S007L4S100A"); bleibt beim Umbenennen erhalten. */
     val bleName: String? = null,
-    /** BMS-Protokoll **dieser** Batterie – erlaubt gemischte Bänke (z. B. JBD + Daly). */
+    /** BMS-Protokoll dieser Batterie, erlaubt gemischte Bänke (z. B. JBD + Daly). */
     val bms: BmsType = BmsType.JBD,
 )
 
@@ -113,6 +113,8 @@ data class Settings(
     val showRangeTile: Boolean = true,
     val showMapTile: Boolean = true,
     val showTripTile: Boolean = true,
+    /** Kurs (COG) und Position (DDM), ab Werk aus. */
+    val showCourseTile: Boolean = false,
     /** Reihenfolge der Kacheln, siehe [de.kewl.boatspeedy.ui.reihenfolgeAus]; leer = Standard. */
     val dashboardOrder: String = "",
     /** Stufe der Kartenhöhe, Index in [de.kewl.boatspeedy.ui.KARTEN_HOEHEN_DP]. */

@@ -100,7 +100,7 @@ fun BatteryScreen(
                     }
                 },
                 actions = {
-                    // Hinzufügen oben rechts – wie der Import-Knopf bei den Fahrten.
+                    // Hinzufügen oben rechts, wie der Import-Knopf bei den Fahrten.
                     IconButton(onClick = { adding = true; onScan() }) {
                         Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_battery))
                     }
@@ -273,7 +273,7 @@ private fun BatteryRow(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.padding(start = 48.dp, top = 2.dp),
             )
-            // Zeile 3: Verbinden + Aktionen – große Ziele, nichts gequetscht.
+            // Zeile 3: Verbinden + Aktionen, große Ziele, nichts gequetscht.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(start = 44.dp, top = 4.dp),
@@ -351,7 +351,7 @@ private fun BatteryDetailCard(
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // BMS zuerst – falls die automatische Erkennung danebenlag, hier umstellen.
+            // BMS zuerst, falls die automatische Erkennung danebenlag, hier umstellen.
             BmsSelector(saved.bms, locked = false, onBms)
             // Danach die Gerätedaten: Typ (BLE-Name) und MAC-Adresse.
             saved.bleName?.takeIf { it.isNotBlank() }?.let {
@@ -380,10 +380,10 @@ private fun BatteryDetailCard(
             ValueRow(stringResource(R.string.bat_voltage), d?.let { fmt(it.voltage, "V") } ?: "--")
             ValueRow(stringResource(R.string.bat_current), d?.let { fmt(it.currentA, "A") } ?: "--")
             ValueRow(stringResource(R.string.bat_soc), d?.let { "${it.soc} %" } ?: "--")
-            // Rest und Temperatur immer zeigen – „--", solange das BMS nichts liefert.
+            // Rest und Temperatur immer zeigen, „--", solange das BMS nichts liefert.
             // Die Nennkapazität nur als Bezug zeigen, solange sie einer sein kann.
             // Manche BMS (Redodo) haben eine zu klein hinterlegte Kapazität, dann steht
-            // dort mehr Rest als Maximum – das liest sich wie ein Fehler und hilft niemandem.
+            // dort mehr Rest als Maximum, das liest sich wie ein Fehler und hilft niemandem.
             ValueRow(
                 stringResource(R.string.bat_remaining),
                 when {
@@ -406,9 +406,9 @@ private fun BatteryDetailCard(
             if (saved.bms == BmsType.METER) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 // Die Befehle verstellen den Zähler im Gerät und lassen sich nicht
-                // zurücknehmen – deshalb wird vorher gefragt, wie beim Löschen von Fahrten.
+                // zurücknehmen, deshalb wird vorher gefragt, wie beim Löschen von Fahrten.
                 Text(stringResource(R.string.meter_actions), style = MaterialTheme.typography.titleSmall)
-                // Ohne Verbindung sichtbar, aber ausgegraut – man sieht, was es gibt,
+                // Ohne Verbindung sichtbar, aber ausgegraut, man sieht, was es gibt,
                 // und dass es gerade nicht geht.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(enabled = d != null, onClick = { confirmCmd = MeterCmd.ZERO }) {
@@ -444,7 +444,7 @@ private fun BatteryDetailCard(
     }
 }
 
-/** Umbenennen/Entfernen – im aufgeklappten Detail, damit die Zeile schlank bleibt. */
+/** Umbenennen/Entfernen, im aufgeklappten Detail, damit die Zeile schlank bleibt. */
 @Composable
 private fun RenameDialog(current: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by remember { mutableStateOf(current) }
@@ -480,7 +480,7 @@ private fun AddDialog(
     var showOthers by remember { mutableStateOf(false) }
     val results = hub.scanResults.filter { it.address !in alreadySaved }
     // Erkannte zuerst; alles Übrige wandert hinter „Weitere Geräte". Seit ungefiltert
-    // gescannt wird, liegen dort auch Kopfhörer und Uhren — aber eben auch Akkus und
+    // gescannt wird, liegen dort auch Kopfhörer und Uhren, aber eben auch Akkus und
     // Messgeräte, die keine Service-UUID bewerben und sonst unsichtbar blieben.
     val known = results.filter { it.bms != null }
     val others = results.filter { it.bms == null }

@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * über [onBankSample] die Batterie-Werte (Strom/Leistung) ein. Die UI liest [stats],
  * [tracking] und [paused].
  *
- * **Auto-Pause:** Fließt kein nennenswerter Strom (< 0,05 A → Motor aus) und ist eine
- * Batterie verbunden, ruht die gesamte Fahrt – Zeit, Distanz und Verbrauch werden nicht
+ * Auto-Pause: Fließt kein nennenswerter Strom (< 0,05 A → Motor aus) und ist eine
+ * Batterie verbunden, ruht die gesamte Fahrt, Zeit, Distanz und Verbrauch werden nicht
  * weitergezählt. Sobald wieder Strom fließt, läuft alles weiter. Ohne verbundene
  * Batterie gibt es keine Auto-Pause (Motorzustand unbekannt).
  *
@@ -86,9 +86,9 @@ object TripRepository {
     private val _autoPauseOverride = MutableStateFlow(false)
     val autoPauseOverride: StateFlow<Boolean> = _autoPauseOverride.asStateFlow()
 
-    /** Zuletzt gemessene Geschwindigkeit – für die „schlaue" Auto-Pause. */
+    /** Zuletzt gemessene Geschwindigkeit, für die „schlaue" Auto-Pause. */
     @Volatile private var lastSpeedMs: Float = 0f
-    /** zuletzt gemessener Strom – für sofortige Neubewertung beim Umschalten. */
+    /** zuletzt gemessener Strom, für sofortige Neubewertung beim Umschalten. */
     @Volatile private var lastAmps: Float = 0f
 
     /** Letzte Bank-Werte für den Track und wann sie kamen (elapsedRealtime, 0 = nie). */
@@ -106,7 +106,7 @@ object TripRepository {
     private const val MIN_SAVE_DISTANCE_M = 10.0
     private const val MIN_SAVE_DURATION_MS = 10_000L
 
-    /** Neue Fahrt starten – Kennzahlen zurücksetzen. */
+    /** Neue Fahrt starten, Kennzahlen zurücksetzen. */
     fun beginTrip() {
         distanceM = 0.0
         maxSpeedMs = 0f
@@ -135,7 +135,7 @@ object TripRepository {
         emit()
     }
 
-    /** Fahrt beenden – Werte bleiben stehen; sinnvolle Fahrten werden zum Speichern bereitgestellt. */
+    /** Fahrt beenden, Werte bleiben stehen; sinnvolle Fahrten werden zum Speichern bereitgestellt. */
     fun endTrip() {
         if (running) {
             accumulatedMs += SystemClock.elapsedRealtime() - segmentStart
@@ -267,7 +267,7 @@ object TripRepository {
         else if (!shouldRun && running) pauseAt(now)
     }
 
-    /** „Weiter aufzeichnen" bzw. Auto-Pause wieder aktivieren – sofort neu bewerten. */
+    /** „Weiter aufzeichnen" bzw. Auto-Pause wieder aktivieren, sofort neu bewerten. */
     fun overrideAutoPause(enabled: Boolean) {
         _autoPauseOverride.value = enabled
         evaluateAutoPause(SystemClock.elapsedRealtime())

@@ -3,7 +3,7 @@ package de.kewl.boatspeedy.battery
 /**
  * Gleitender Mittelwert über ein Zeitfenster. Es werden Messwerte mit Zeitstempel
  * gehalten (bis [maxWindowMs]); [average] liefert den Durchschnitt über die letzten
- * `windowMs` – so lässt sich die Fenstergröße zur Laufzeit ändern, ohne neu zu puffern.
+ * `windowMs`, so lässt sich die Fenstergröße zur Laufzeit ändern, ohne neu zu puffern.
  */
 class TimedAverage(private val maxWindowMs: Long = 120_000L) {
 

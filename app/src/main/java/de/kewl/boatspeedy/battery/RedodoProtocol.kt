@@ -3,11 +3,11 @@ package de.kewl.boatspeedy.battery
 import java.util.UUID
 
 /**
- * Redodo / LiTime / Power Queen — dieselbe Hardware unter drei Namen.
+ * Redodo / LiTime / Power Queen, dieselbe Hardware unter drei Namen.
  *
- * Service FFE0, **geschrieben wird auf FFE2** (mit Antwort), gemeldet wird auf FFE1.
+ * Service FFE0, geschrieben wird auf FFE2 (mit Antwort), gemeldet wird auf FFE1.
  * Der Schreibkanal kann selbst nichts melden; wer den Notify-Kanal auch zum Schreiben
- * nimmt, bekommt vom BMS keinen Ton – daran ist die erste Feldmessung gescheitert.
+ * nimmt, bekommt vom BMS keinen Ton, daran ist die erste Feldmessung gescheitert.
  *
  * Protokoll aus zwei unabhängigen Nachbauten der Hersteller-App:
  * https://github.com/calledit/LiTime_BMS_bluetooth
@@ -22,7 +22,7 @@ class RedodoProtocol : BmsProtocol() {
     override val notifyUuid: UUID = uuid16("ffe1")
     override val writeUuid: UUID = uuid16("ffe2")
 
-    /** Die Hersteller-App schreibt mit Quittung – ohne Antwort bleibt das BMS stumm. */
+    /** Die Hersteller-App schreibt mit Quittung, ohne Antwort bleibt das BMS stumm. */
     override val writeNoResponse: Boolean = false
 
     private companion object {
@@ -53,7 +53,7 @@ class RedodoProtocol : BmsProtocol() {
         if (buf.size < MIN_RESPONSE) return null
 
         val f = ByteArray(MIN_RESPONSE) { buf[it] }
-        // Der echte Frame ist 105 Byte lang – 104 Nutzdaten plus eine Pruefsumme, die wir
+        // Der echte Frame ist 105 Byte lang, 104 Nutzdaten plus eine Pruefsumme, die wir
         // nicht brauchen. Nach dem Auswerten alles verwerfen: der naechste Poll bringt in
         // zwei Sekunden ohnehin einen frischen Frame, und ein liegengebliebener Rest wuerde
         // die Ausrichtung des naechsten nur gefaehrden.

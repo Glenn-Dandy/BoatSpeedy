@@ -12,10 +12,10 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Prozessweiter Halter des Batterie-Zustands. Verwaltet den Scanner und beliebig
  * viele gleichzeitige BLE-Verbindungen (mehrere Akkus parallel). Die *gespeicherte*
- * Batterie-Liste (Aktiv-Flag/Name) liegt in den Settings – hier stehen nur die
+ * Batterie-Liste (Aktiv-Flag/Name) liegt in den Settings, hier stehen nur die
  * laufenden Links.
  *
- * **Auto-Reconnect:** Verbindungen, die per [connect] gewünscht wurden, gelten so
+ * Auto-Reconnect: Verbindungen, die per [connect] gewünscht wurden, gelten so
  * lange als „gewollt", bis [disconnect] sie explizit beendet. Bricht ein Link
  * unerwartet ab, wird nach kurzer Wartezeit automatisch neu verbunden.
  */

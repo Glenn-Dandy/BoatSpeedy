@@ -1,7 +1,7 @@
-## Seit 1.6.0
+## Seit 1.6.1
 
-Noch nichts.
+- Noch nichts.
 
-## Since 1.6.0
+## Since 1.6.1
 
-Nothing yet.
+- Nothing yet.

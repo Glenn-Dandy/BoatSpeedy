@@ -99,6 +99,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -154,13 +155,13 @@ fun DashboardScreen(
     onOrderChange: (String) -> Unit = {},
     onMapSizeChange: (Int) -> Unit = {},
 ) {
-    // **Anordnen.** Drei Sekunden ruhig halten öffnet es, nur „Fertig" schließt es. In
+    // Anordnen. Drei Sekunden ruhig halten öffnet es, nur „Fertig" schließt es. In
     // einem schaukelnden Boot passiert ein kurzer langer Druck schnell aus Versehen;
     // jedes Wischen bricht das Halten deshalb ab.
     var bearbeiten by remember { mutableStateOf(false) }
     var halten by remember { mutableStateOf<Pair<Offset, Float>?>(null) }
     val gespeichert = remember(settings.dashboardOrder) { reihenfolgeAus(settings.dashboardOrder) }
-    // **Ein Zustand, der bleibt.** Die Ziehgeste wird einmal angelegt und behält, was sie
+    // Ein Zustand, der bleibt. Die Ziehgeste wird einmal angelegt und behält, was sie
     // beim Anlegen gesehen hat. Wurde die Reihenfolge nach dem Speichern als neues Objekt
     // angelegt, schrieb die Geste weiter ins alte, und ab dem dritten Verschieben tauschte
     // nichts mehr. Jetzt gibt es nur diesen einen Zustand, und das Gespeicherte wird nur
@@ -177,6 +178,7 @@ fun DashboardScreen(
         DashboardTile.MAP -> aktuelleSettings.showMapTile
         DashboardTile.TRIP -> aktuelleSettings.showTripTile
         DashboardTile.GPS -> aktuelleSettings.showSatDetails
+        DashboardTile.COURSE -> aktuelleSettings.showCourseTile
     }
     val hoehen = remember { mutableStateMapOf<DashboardTile, Int>() }
     // Die Karte gleitet in ihre Stufe. Beim Ziehen folgt nur ein leichter Rahmen dem
@@ -214,7 +216,7 @@ fun DashboardScreen(
     val lagen = remember { mutableStateMapOf<DashboardTile, Float>() }
     var sichtHoehe by remember { mutableIntStateOf(0) }
     var fingerHaelt by remember { mutableStateOf(false) }
-    // Kartengröße ziehen, gerechnet in **Bildschirmkoordinaten**: So stört das Mitscrollen
+    // Kartengröße ziehen, gerechnet in Bildschirmkoordinaten: So stört das Mitscrollen
     // die Stufenrechnung nicht. Der Griff steht beim Ziehen fest in der Liste, wandert aber
     // beim Scrollen über den Schirm; relativ zu ihm gerechnet, hielte die App das für
     // weiteres Ziehen, und die Karte liefe von selbst durch bis zur größten Stufe.
@@ -296,7 +298,7 @@ fun DashboardScreen(
         }
     }
 
-    // **Am Rand scrollt die Liste mit.** Eine Kachel von unten nach ganz oben zu ziehen,
+    // Am Rand scrollt die Liste mit. Eine Kachel von unten nach ganz oben zu ziehen,
     // ging sonst nur in Etappen. Je näher der Finger am Rand, desto schneller; die Kachel
     // bleibt dabei unter dem Finger und tauscht unterwegs wie gewohnt. Unten liegt der
     // Rand über dem runden Häkchen.
@@ -304,7 +306,7 @@ fun DashboardScreen(
     val randUnten = with(LocalDensity.current) { 170.dp.toPx() }
     val griffMitte = with(LocalDensity.current) { 26.dp.toPx() }
     val hoechstTempo = with(LocalDensity.current) { 14.dp.toPx() }
-    // Gescrollt wird nur **in Zugrichtung**: nach unten, wenn der Finger nach unten
+    // Gescrollt wird nur in Zugrichtung: nach unten, wenn der Finger nach unten
     // gezogen hat, nach oben, wenn nach oben. Sonst liefe die Liste schon los, sobald man
     // eine Kachel oder den Kartengriff greift, der gerade unten am Rand steht.
     val ruhe = with(LocalDensity.current) { 8.dp.toPx() }
@@ -374,7 +376,12 @@ fun DashboardScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = settings.unit.label,
+                        // Mit der Kurs-Kachel steht SOG davor, als Gegenstück zu COG.
+                        text = if (settings.showCourseTile) {
+                            stringResource(R.string.speed_sog_unit, settings.unit.label)
+                        } else {
+                            settings.unit.label
+                        },
                         fontSize = 28.sp,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                     )
@@ -508,6 +515,7 @@ fun DashboardScreen(
                                             onStop = onStopTrip,
                                         )
                                         DashboardTile.GPS -> GpsTile(gps)
+                                        DashboardTile.COURSE -> CourseTile(gps)
                                     }
                                 }
                                 Spacer(Modifier.height(12.dp))
@@ -552,7 +560,7 @@ private const val HALTEN_MS = 3_000L
  * Erkennt ruhiges Halten: [HALTEN_MS] lang ein Finger, der sich nicht über die Tipp-Toleranz
  * hinaus bewegt. Wischen, Scrollen, ein zweiter Finger oder Loslassen brechen ab.
  *
- * Die Ereignisse werden nur **mitgelesen**, nicht verbraucht: Tippen und Scrollen gehen
+ * Die Ereignisse werden nur mitgelesen, nicht verbraucht: Tippen und Scrollen gehen
  * wie gewohnt weiter. Erst wenn das Halten auslöst, gehört das Loslassen dem Anordnen;
  * sonst löste es zusätzlich einen Klick auf Knopf oder Karte aus.
  */
@@ -714,7 +722,7 @@ private fun Modifier.gleitend(aktiv: Boolean): Modifier = composed {
 }
 
 /**
- * Der Größengriff der Karte, **gerastert**. Beim Ziehen bleibt der Griff stehen, und ein
+ * Der Größengriff der Karte, gerastert. Beim Ziehen bleibt der Griff stehen, und ein
  * Rahmen springt von Stufe zu Stufe, jede mit einem kurzen Tastenklick. Erst beim
  * Loslassen gleitet die Karte in die gewählte Stufe. Gerechnet wird im Dashboard, hier
  * steht nur, was zu sehen ist.
@@ -747,6 +755,43 @@ private fun BoxScope.KartenGroesse(
 }
 
 /** Fix, Satelliten und Genauigkeit als Kachel. */
+/** Kurs über Grund groß links, Position in Grad und Dezimalminuten rechts. */
+@Composable
+private fun CourseTile(gps: GpsState) {
+    val matt = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    // Einmal je neuer Messung, nicht bei jedem Neuzeichnen.
+    val glaetter = remember { CourseSmoother() }
+    val kurs = remember(gps.fixNanos) { glaetter.add(gps.bearingDeg, gps.speedMs, gps.fixNanos) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.course_cog), fontSize = 14.sp, color = matt)
+                Text(
+                    formatCog(kurs, gps.speedMs, gps.bearingAccuracyDeg),
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(stringResource(R.string.course_position), fontSize = 14.sp, color = matt)
+                Text(
+                    formatDdm(gps.latitude, 'N', 'S', 2),
+                    fontSize = 20.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+                Text(
+                    formatDdm(gps.longitude, 'E', 'W', 3),
+                    fontSize = 20.sp,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun GpsTile(gps: GpsState) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -757,7 +802,7 @@ private fun GpsTile(gps: GpsState) {
 }
 
 /**
- * Der Griff unten an der Karte. Er meldet die Fingerhöhe **auf dem Schirm**, nicht relativ
+ * Der Griff unten an der Karte. Er meldet die Fingerhöhe auf dem Schirm, nicht relativ
  * zu sich selbst: Er wandert beim Mitscrollen, der Finger nicht.
  */
 @Composable
@@ -848,7 +893,7 @@ private fun MapMiniTile(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth().height(hoeheDp.dp)) {
-            // Der Weg zum Ziel gehört auch auf die kleine Kachel – sonst müsste man für
+            // Der Weg zum Ziel gehört auch auf die kleine Kachel, sonst müsste man für
             // einen Blick darauf jedes Mal die große Karte öffnen.
             val navTarget by de.kewl.boatspeedy.nav.NavRepository.target.collectAsStateWithLifecycle()
             val mapCourse by de.kewl.boatspeedy.nav.NavRepository.course.collectAsStateWithLifecycle()
@@ -1130,8 +1175,7 @@ private fun TripButton(tracking: Boolean, onStart: () -> Unit, onStop: () -> Uni
 
 /**
  * Punkt, „Fix", Satellitenzahl und Genauigkeit. Sind die Satelliten-Details abgeschaltet,
- * verschwindet die Zeile ganz — vorher blieben Punkt und „Fix" stehen, und genau die
- * wollte man ja loswerden.
+ * verschwindet die Zeile ganz.
  */
 @Composable
 private fun StatusRow(gps: GpsState, showSatDetails: Boolean) {
@@ -1173,7 +1217,7 @@ private fun watts(v: Float) = String.format(Locale.getDefault(), "%.0f W", v)
 /**
  * Entfernung, geschätzter Verbrauch und der Kurspfeil zum gesetzten Ziel.
  *
- * Zeigt sich nur, solange ein Ziel gesetzt ist — ohne Ziel bleibt das Dashboard
+ * Zeigt sich nur, solange ein Ziel gesetzt ist, ohne Ziel bleibt das Dashboard
  * unverändert. Der Pfeil zeigt die Drehung zum Ziel, nicht die Himmelsrichtung.
  */
 @Composable

@@ -3,11 +3,9 @@ package de.kewl.boatspeedy.trip
 /**
  * Die Punkte einer laufenden Fahrt, mit Obergrenze, aber ohne Ende.
  *
- * Vorher hörte die Aufzeichnung beim zehntausendsten Punkt einfach auf: Zeit und Strecke
- * zählten weiter, der Track endete mitten in der Fahrt, und nichts wies darauf hin. Jetzt
- * wird bei Erreichen der Grenze jeder zweite Punkt verworfen, und von da an nur noch
- * jeder zweite Fix aufgenommen. Der Track wird gröber, bleibt aber vollständig, und der
- * Speicher bleibt begrenzt, egal wie lange gefahren wird.
+ * Bei Erreichen der Grenze wird jeder zweite Punkt verworfen und danach nur noch jeder zweite
+ * Fix aufgenommen. Der Track wird gröber, bleibt aber vollständig, und der Speicher bleibt
+ * begrenzt.
  */
 internal class TrackBuffer(private val max: Int) {
     private val punkte = ArrayList<TrackPoint>()

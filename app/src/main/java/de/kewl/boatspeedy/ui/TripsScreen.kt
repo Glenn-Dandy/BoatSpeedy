@@ -149,7 +149,7 @@ fun TripsScreen(
                                             putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
                                         }
                                     }
-                                    // Ohne ClipData gilt die Leseerlaubnis nicht für alle URIs –
+                                    // Ohne ClipData gilt die Leseerlaubnis nicht für alle URIs,
                                     // die Ziel-App kann die Dateien sonst nicht öffnen.
                                     send.clipData = android.content.ClipData(
                                         "GPX",
@@ -249,7 +249,7 @@ fun TripsScreen(
         }
     }
 
-    // Zusammenführen lässt sich nicht rückgängig machen – vorher fragen.
+    // Zusammenführen lässt sich nicht rückgängig machen, vorher fragen.
     if (confirmMerge) {
         val count = selection.size
         AlertDialog(
@@ -269,7 +269,7 @@ fun TripsScreen(
         )
     }
 
-    // Löschen ebenso – markierte Fahrten waren mit einem Fingertipp weg.
+    // Löschen ebenso, markierte Fahrten waren mit einem Fingertipp weg.
     if (confirmDelete) {
         val count = selection.size
         AlertDialog(

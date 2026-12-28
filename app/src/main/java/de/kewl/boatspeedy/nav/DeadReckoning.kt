@@ -7,19 +7,16 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * Koppelnavigation für die **Anzeige** des Positionsmarkers.
+ * Koppelnavigation für die Anzeige des Positionsmarkers.
  *
- * Bisher wurde zwischen zwei GPS-Meldungen interpoliert: der Marker lief auf die zuletzt
- * gemessene Stelle zu, an der man längst vorbei war, und setzte danach neu an. Das ist
- * Nachziehen, kein Gleiten.
+ * Interpolieren zwischen zwei Messungen reicht nicht: Der Marker liefe auf eine Stelle zu, an
+ * der man schon vorbei ist.
  *
- * Hier wird stattdessen fortlaufend gerechnet, wo das Boot **jetzt** sein müsste — aus
- * Geschwindigkeit und Kurs. Trifft eine Messung ein, wird die Schätzung sanft
- * nachgezogen, statt neu anzusetzen. So bewegt sich der Marker ohne Unterbrechung und
- * hängt nicht eine Sekunde hinterher. Genau das machen Navigationsgeräte.
+ * Deshalb wird aus Geschwindigkeit und Kurs fortlaufend gerechnet, wo das Boot jetzt sein
+ * müsste, und die Schätzung bei jeder Messung sanft nachgezogen.
  *
- * **Nur für die Anzeige.** Aufgezeichnete Fahrt, Strecke und Verbrauch rechnen weiter mit
- * den rohen Messungen — eine geschätzte Position darf niemals in die Fahrtdaten geraten,
+ * Nur für die Anzeige. Aufgezeichnete Fahrt, Strecke und Verbrauch rechnen weiter mit
+ * den rohen Messungen, eine geschätzte Position darf niemals in die Fahrtdaten geraten,
  * sonst wären Kilometer und Amperestunden geraten statt gemessen.
  */
 class DeadReckoner {
@@ -39,7 +36,7 @@ class DeadReckoner {
     private var targetHeading = 0f
     private var lastFixMs = 0L
 
-    /** Ob die Schätzung gerade etwas zu tun hat – sonst kann der Bildlauf schlafen. */
+    /** Ob die Schätzung gerade etwas zu tun hat, sonst kann der Bildlauf schlafen. */
     fun isBusy(nowMs: Long): Boolean {
         if (lat == null) return false
         if (errorMeters() > SETTLED_M) return true
@@ -72,7 +69,7 @@ class DeadReckoner {
         errLat = fixLat - curLat
         errLon = fixLon - curLon
         // Ein Ausreißer oder ein wiedergefundener Fix liegt weit weg. Den langsam
-        // einzublenden hieße, den Marker sekundenlang quer über die Karte zu schieben —
+        // einzublenden hieße, den Marker sekundenlang quer über die Karte zu schieben,
         // dann lieber sofort umsetzen und ehrlich springen.
         if (errorMeters() > SNAP_M) {
             lat = fixLat
@@ -106,7 +103,7 @@ class DeadReckoner {
             newLon += metres * sin(rad) / (M_PER_DEG_LAT * lonScale)
         }
 
-        // Rest des Unterschieds anteilig einrechnen – exponentiell, damit es keinen Knick
+        // Rest des Unterschieds anteilig einrechnen, exponentiell, damit es keinen Knick
         // gibt, wenn während der Korrektur die nächste Messung eintrifft.
         val tau = if (moving(nowMs)) TAU_MOVING_S else TAU_STOPPED_S
         val k = 1.0 - exp(-dt / tau)
@@ -115,14 +112,11 @@ class DeadReckoner {
         errLat -= errLat * k
         errLon -= errLon * k
 
-        // Der Kurs wird **weich** herangeführt, nicht mit fester Drehrate.
+        // Der Kurs wird weich herangeführt, nicht mit fester Drehrate.
         //
-        // Vorher war das ein reiner Geschwindigkeitsbegrenzer: Bei einer neuen Messung
-        // drehte die Schätzung mit voller Rate los und blieb schlagartig stehen, sobald sie
-        // den Wert erreicht hatte. Am kleinen Pfeil fiel das kaum auf; seit sich die ganze
-        // Karte danach richtet, ist genau das das Ruckeln — drehen, stehen, drehen. Ein
-        // Zeitglied wie bei der Position läuft dagegen an und wieder aus. Der Deckel bleibt
-        // trotzdem: Er fängt ab, wenn das GPS den Kurs auf einmal um hundert Grad umwirft.
+        // Eine feste Drehrate dreht los und bleibt schlagartig stehen; auf der mitdrehenden
+        // Karte ruckelt das. Ein Zeitglied läuft an und wieder aus. Der Deckel fängt ab, wenn
+        // das GPS den Kurs auf einmal um hundert Grad umwirft.
         val turn = shortestTurn(headingDeg, targetHeading)
         val kHeading = (1.0 - exp(-dt / TAU_HEADING_S)).toFloat()
         val maxTurn = (MAX_TURN_DEG_PER_S * dt).toFloat()
@@ -143,7 +137,7 @@ class DeadReckoner {
     }
 
     companion object {
-        /** Ein Breitengrad in Metern – für die kurzen Strecken hier genau genug. */
+        /** Ein Breitengrad in Metern, für die kurzen Strecken hier genau genug. */
         const val M_PER_DEG_LAT = 111_320.0
 
         /** Darunter gilt das Boot als stehend; vorausgerechnet wird dann nicht. */
@@ -166,7 +160,7 @@ class DeadReckoner {
          */
         const val TAU_HEADING_S = 0.7
 
-        /** Wie schnell der Marker höchstens dreht — der Deckel über dem Zeitglied. */
+        /** Wie schnell der Marker höchstens dreht, der Deckel über dem Zeitglied. */
         const val MAX_TURN_DEG_PER_S = 120.0
 
         /** Darunter gilt es als angekommen bzw. ausgerichtet. */
@@ -175,7 +169,7 @@ class DeadReckoner {
 
         /**
          * Größter Zeitschritt. Kommt die App aus dem Hintergrund, liegen zwischen zwei
-         * Bildern Minuten — ohne Deckel schösse die Schätzung kilometerweit davon.
+         * Bildern Minuten, ohne Deckel schösse die Schätzung kilometerweit davon.
          */
         const val MAX_STEP_S = 0.25
     }
@@ -193,11 +187,11 @@ fun normalize(deg: Float): Float = ((deg % 360f) + 360f) % 360f
 
 /**
  * Welche Peilung der Positionsmarker bekommen muss, damit er auf dem Schirm in
- * Fahrtrichtung zeigt — bei gedrehter Karte ebenso wie bei „Norden oben".
+ * Fahrtrichtung zeigt, bei gedrehter Karte ebenso wie bei „Norden oben".
  *
  * osmdroid dreht die Zeichenfläche um die Ausrichtung der Karte und rechnet sie beim
  * Marker wieder heraus (`-Ausrichtung - Peilung`), sodass unterm Strich `-Peilung` auf
- * dem Schirm steht — die Kartendrehung fällt heraus. Mit `-Kurs` stimmte das bei
+ * dem Schirm steht, die Kartendrehung fällt heraus. Mit `-Kurs` stimmte das bei
  * „Norden oben"; sobald die Karte der Fahrt folgte, zeigte der Pfeil weiter stur in die
  * Himmelsrichtung, während sich alles darunter drehte. Er schien in einer beliebigen
  * Richtung festzuhängen.
@@ -206,7 +200,7 @@ fun normalize(deg: Float): Float = ((deg % 360f) + 360f) % 360f
  * bei „Fahrtrichtung oben" (Drehung `-Kurs`) senkrecht nach oben.
  *
  * @param headingDeg Kurs über Grund, rechtweisend.
- * @param mapRotationDeg wie die Karte steht — 0 bei „Norden oben", sonst `-headingDeg`.
+ * @param mapRotationDeg wie die Karte steht, 0 bei „Norden oben", sonst `-headingDeg`.
  */
 fun markerBearingDeg(headingDeg: Float, mapRotationDeg: Float): Float =
     normalize(-(headingDeg + mapRotationDeg))

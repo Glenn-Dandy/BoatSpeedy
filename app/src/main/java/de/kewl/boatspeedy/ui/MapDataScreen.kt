@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 /**
  * Kartendaten für unterwegs: einmal laden, danach rechnet das Routing ohne Netz.
  *
- * Der Umkreis ist bewusst großzügig — auf dem Wasser ist der nächste Empfang weit, und
+ * Der Umkreis ist bewusst großzügig, auf dem Wasser ist der nächste Empfang weit, und
  * Nachladen dort, wo man es braucht, ist genau das, was nicht funktioniert.
  */
 @Composable
@@ -210,7 +210,7 @@ fun MapDataScreen(
         } else {
             val bytes = stored.sumOf { it.bytes }
             // Nur der Tag. Der Stempel traegt inzwischen auch die Uhrzeit, damit zwei
-            // Laeufe am selben Tag unterscheidbar bleiben — abzulesen ist das nichts.
+            // Laeufe am selben Tag unterscheidbar bleiben, abzulesen ist das nichts.
             val age = stored.mapNotNull { it.generated }.minOrNull()?.take(10)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -275,7 +275,7 @@ fun MapDataScreen(
  * Der Kartenserver. Standard ist unserer; wer die Kacheln mit boatspeedy-mapdata selbst
  * erzeugt, trägt hier seinen eigenen ein.
  *
- * **Übernommen wird nur, was sich lesen lässt.** Eine falsche Adresse würde sonst still
+ * Übernommen wird nur, was sich lesen lässt. Eine falsche Adresse würde sonst still
  * gespeichert, und beim nächsten Routing käme keine Kachel, ohne dass man wüsste, warum.
  */
 @Composable

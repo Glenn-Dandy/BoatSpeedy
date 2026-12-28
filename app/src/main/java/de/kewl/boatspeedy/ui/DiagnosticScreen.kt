@@ -60,7 +60,7 @@ import java.util.Locale
 /**
  * Versteckte BLE-Diagnose für Fehlerberichte zu unbekannten BMS. Scannt ungefiltert,
  * probiert auf dem gewählten Gerät alle bekannten Protokolle durch und liefert ein
- * Protokoll zum Teilen – damit Melder ohne Scanner-App brauchbare Daten liefern können.
+ * Protokoll zum Teilen, damit Melder ohne Scanner-App brauchbare Daten liefern können.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

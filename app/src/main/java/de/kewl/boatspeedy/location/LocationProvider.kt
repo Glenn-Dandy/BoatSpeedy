@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.onStart
  *  - [LocationManager] GPS-Provider (AOSP) → Geschwindigkeit, Genauigkeit, Kurs, Höhe, Position
  *  - GnssStatus                            → Satellitenzahl, Signalstärke, Konstellationen
  *
- * Bewusst **ohne Google Play Services** (nur AOSP-`LocationManager`), damit die App
+ * Bewusst ohne Google Play Services (nur AOSP-`LocationManager`), damit die App
  * vollständig frei ist (F-Droid). Der GPS-Provider moderner Geräte nutzt intern bereits
  * mehrere GNSS-Systeme (GPS, GLONASS, Galileo, BeiDou …).
  *
@@ -36,6 +36,7 @@ class LocationProvider(private val context: Context) {
         val latitude: Double?,
         val longitude: Double?,
         val bearingDeg: Float?,
+        val bearingAccuracyDeg: Float?,
         val altitudeM: Double?,
         val fixNanos: Long,
     )
@@ -53,6 +54,7 @@ class LocationProvider(private val context: Context) {
         latitude = latitude,
         longitude = longitude,
         bearingDeg = if (hasBearing()) bearing else null,
+        bearingAccuracyDeg = if (hasBearingAccuracy()) bearingAccuracyDegrees else null,
         altitudeM = if (hasAltitude()) altitude else null,
         fixNanos = elapsedRealtimeNanos,
     )
@@ -62,7 +64,7 @@ class LocationProvider(private val context: Context) {
         val listener = LocationListener { loc -> trySend(loc.toSample()) }
 
         // Sofort den letzten bekannten Standort schicken (schnellerer Start), aber nur die
-        // **Position**, wenn er alt ist. Er kann Stunden alt sein, samt der Geschwindigkeit
+        // Position, wenn er alt ist. Er kann Stunden alt sein, samt der Geschwindigkeit
         // von damals; die stand dann drinnen ohne Fix fest auf dem Tacho und zählte als Fix.
         runCatching { locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER) }
             .getOrNull()?.let { loc ->
@@ -114,7 +116,7 @@ class LocationProvider(private val context: Context) {
     }
 
     // Satelliten-Flow mit leerem Startwert: so kommt die Position auch dann durch,
-    // wenn (noch) kein Satelliten-Status kommt – u. a. bei Fake-GPS / Mock-Location.
+    // wenn (noch) kein Satelliten-Status kommt, u. a. bei Fake-GPS / Mock-Location.
     private val gnssFlowOrEmpty: Flow<GnssSample> =
         gnssFlow.onStart { emit(GnssSample(used = 0, visible = 0, cn0DbHz = null, constellations = emptyList())) }
 
@@ -128,6 +130,7 @@ class LocationProvider(private val context: Context) {
             satellitesVisible = gnss.visible,
             hasFix = loc.speedMs != null,
             bearingDeg = loc.bearingDeg,
+            bearingAccuracyDeg = loc.bearingAccuracyDeg,
             altitudeM = loc.altitudeM,
             cn0DbHz = gnss.cn0DbHz,
             constellations = gnss.constellations,

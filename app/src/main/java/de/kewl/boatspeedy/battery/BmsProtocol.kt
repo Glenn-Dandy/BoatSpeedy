@@ -46,7 +46,7 @@ abstract class BmsProtocol {
 
         /**
          * Leitet den BMS-Typ aus den beworbenen Service-UUIDs ab. FFE0 bewerben JK *und*
-         * Redodo/LiTime – dieselbe UUID eines gaengigen Seriell-ueber-BLE-Moduls. Dann
+         * Redodo/LiTime, dieselbe UUID eines gaengigen Seriell-ueber-BLE-Moduls. Dann
          * entscheidet der Geraetename: Redodo meldet sich als "R-…", LiTime als "LT-…".
          */
         fun detect(advertised: List<UUID>, name: String?): BmsType? {

@@ -13,10 +13,10 @@ import kotlin.math.roundToInt
 /**
  * Zeichnet das Geschwindigkeitszeichen mit seiner Zahl.
  *
- * Absichtlich in derselben Form wie das Symbol der OpenSeaMap-Kacheln — rot umrandetes
- * Quadrat auf Weiß —, denn es liegt genau darauf. Deren Symbol bleibt leer; dieses hier
- * deckt es ab und trägt den Wert. Zwei verschieden aussehende Schilder übereinander wären
- * verwirrender als eines.
+ * Absichtlich in derselben Form wie das Symbol der OpenSeaMap-Kacheln, rot umrandetes
+ * Quadrat auf Weiß, denn es liegt genau darauf. Deren Symbol bleibt leer; dieses hier deckt es
+ * ab und trägt den Wert. Zwei verschieden aussehende Schilder übereinander wären verwirrender
+ * als eines.
  */
 fun speedSignDrawable(context: Context, kmh: Double): Drawable {
     val dp = context.resources.displayMetrics.density
@@ -41,7 +41,7 @@ fun speedSignDrawable(context: Context, kmh: Double): Drawable {
     }
     canvas.drawRoundRect(rect, 2f * dp, 2f * dp, stroke)
 
-    // Ganze Zahlen ohne Komma – „12" statt „12,0". Krumme Werte (Knoten umgerechnet)
+    // Ganze Zahlen ohne Komma, „12" statt „12,0". Krumme Werte (Knoten umgerechnet)
     // behalten eine Stelle, sonst stünde dort etwas anderes als auf dem Schild.
     val label = if (kmh % 1.0 == 0.0) kmh.roundToInt().toString()
     else String.format(java.util.Locale.getDefault(), "%.1f", kmh)

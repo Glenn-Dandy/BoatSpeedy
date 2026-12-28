@@ -5,7 +5,7 @@ import java.util.UUID
 /**
  * JK-BMS (Jikong), JK02-Protokoll (EXPERIMENTELL, ungetestet). Service FFE0,
  * notify/write FFE1. Antworten sind 300-Byte-Records mit Header 55 AA EB 90,
- * Little-Endian. Offsets nach öffentlichen Integrationen (JK02_32S) — bei realer
+ * Little-Endian. Offsets nach öffentlichen Integrationen (JK02_32S), bei realer
  * Hardware ggf. zu justieren.
  */
 class JkProtocol : BmsProtocol() {
@@ -20,7 +20,7 @@ class JkProtocol : BmsProtocol() {
         val HEADER = intArrayOf(0x55, 0xAA, 0xEB, 0x90)
         const val RECORD_LEN = 300
         const val TYPE_CELL_INFO = 0x02
-        // Offsets im 300-Byte-Record (JK02_32S) – experimentell:
+        // Offsets im 300-Byte-Record (JK02_32S), experimentell:
         const val OFF_VOLTAGE = 150   // u32 LE, mV
         const val OFF_CURRENT = 158   // i32 LE, mA
         const val OFF_TEMP1 = 162     // i16 LE, 0,1 °C

@@ -5,7 +5,7 @@ import org.json.JSONObject
 /**
  * Ein Geschwindigkeitszeichen am Wasser, wie OpenStreetMap es kennt.
  *
- * [kmh] ist der abgelesene Wert, [raw] der ursprüngliche Text — die Schilder sind nicht
+ * [kmh] ist der abgelesene Wert, [raw] der ursprüngliche Text, die Schilder sind nicht
  * einheitlich getaggt, und wenn wir uns beim Umrechnen vertun, soll wenigstens das
  * Original noch zu sehen sein.
  */
@@ -21,14 +21,14 @@ data class SpeedSign(
 /**
  * Holt die Geschwindigkeitszeichen eines Ausschnitts von der Overpass-Schnittstelle.
  *
- * Warum überhaupt selbst holen: die Seezeichen-Kacheln von OpenSeaMap **zeichnen** das
- * Schild — ein rot umrandetes Quadrat —, aber sie schreiben die Zahl nicht hinein. Man
- * sieht, dass dort eine Begrenzung gilt, nicht welche. Antippen geht auch nicht, es sind
- * Bilder. Für den Wert führt kein Weg an den Rohdaten vorbei.
+ * Warum überhaupt selbst holen: die Seezeichen-Kacheln von OpenSeaMap zeichnen das
+ * Schild (ein rot umrandetes Quadrat), aber sie schreiben die Zahl nicht hinein. Man sieht,
+ * dass dort eine Begrenzung gilt, nicht welche. Antippen geht auch nicht, es sind Bilder. Für
+ * den Wert führt kein Weg an den Rohdaten vorbei.
  */
 object SpeedSignSource {
 
-    /** Unterhalb dieser Zoomstufe stehen zu viele Schilder zu dicht – dann lieber keine. */
+    /** Unterhalb dieser Zoomstufe stehen zu viele Schilder zu dicht, dann lieber keine. */
     const val MIN_ZOOM = 12.0
 
     /**
@@ -37,7 +37,7 @@ object SpeedSignSource {
      * Die Daten sind uneinheitlich: im Testgebiet stand zehnmal `5 km/h`, dreimal
      * schlicht `8`, und vier Schilder trugen den Wert überhaupt nicht unter
      * `seamark:notice:information`, sondern unter `waterway:maxspeed`. Fünf Schilder
-     * hatten gar keinen Wert — die haben nichts anzuzeigen und fallen weg.
+     * hatten gar keinen Wert, die haben nichts anzuzeigen und fallen weg.
      *
      * Knoten statt Kilometer je Stunde kommt an der Küste vor; ohne Umrechnung stünde
      * dort eine Zahl, die um den Faktor 1,85 danebenliegt.
@@ -61,7 +61,7 @@ object SpeedSignSource {
      *
      * Die Werte liegen längst dort: `tile.py` behält an den Knoten `maxspeed`,
      * `waterway:maxspeed` und alles unter `seamark:`. Gefragt wurde trotzdem bei Overpass,
-     * bei jedem Öffnen der Karte — der einzige Grund, warum beim Kartenbild noch ein
+     * bei jedem Öffnen der Karte, der einzige Grund, warum beim Kartenbild noch ein
      * fremder Server auftauchte, obwohl die Route längst ohne auskam.
      */
     fun fromTiles(

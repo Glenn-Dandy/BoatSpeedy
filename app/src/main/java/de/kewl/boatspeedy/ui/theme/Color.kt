@@ -2,7 +2,7 @@ package de.kewl.boatspeedy.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Schlichte, ruhige Palette – maritim, gut lesbar in Hell und Dunkel.
+// Schlichte, ruhige Palette, maritim, gut lesbar in Hell und Dunkel.
 val Accent = Color(0xFF4FC3F7)
 
 val DarkBackground = Color(0xFF0B1418)

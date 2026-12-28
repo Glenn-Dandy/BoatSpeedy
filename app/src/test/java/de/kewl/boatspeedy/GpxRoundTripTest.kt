@@ -115,4 +115,29 @@ class GpxRoundTripTest {
             </trkseg></trk></gpx>"""
         assertEquals("Saale Etappe 2", GpxImport.fromGpx(gpx.byteInputStream(), KXmlParser())!!.name)
     }
+
+    private fun lies(gpx: String) = GpxImport.fromGpx(gpx.byteInputStream(), KXmlParser())
+
+    @Test
+    fun `unmoegliche Koordinaten fallen heraus`() {
+        val t = lies(
+            """<gpx><trk><trkseg><trkpt lat="NaN" lon="11"/><trkpt lat="999" lon="11"/>
+            <trkpt lat="50.0" lon="11.0"/><trkpt lat="50.1" lon="11.0"/></trkseg></trk></gpx>""",
+        )!!
+        assertEquals(2, t.points.size)
+        assertEquals(11_119.5, t.distanceM, 1.0)
+        assertEquals(null, lies("""<gpx><trk><trkpt lat="NaN" lon="1"/><trkpt lat="2" lon="200"/></trk></gpx>"""))
+    }
+
+    @Test
+    fun `NaN in den Messwerten landet nicht in der Fahrt`() {
+        val t = lies(
+            """<gpx><trk><extensions><boatspeedy:distancem>NaN</boatspeedy:distancem></extensions><trkseg>
+            <trkpt lat="50.0" lon="11.0"><speed>NaN</speed></trkpt>
+            <trkpt lat="50.1" lon="11.0"><speed>Infinity</speed></trkpt></trkseg></trk></gpx>""",
+        )!!
+        assertEquals(11_119.5, t.distanceM, 1.0)
+        assertTrue(t.points.all { it.speedMs.isFinite() })
+        assertTrue(t.maxSpeedMs.isFinite())
+    }
 }

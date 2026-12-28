@@ -13,7 +13,7 @@ data class AnchorState(
     val radiusM: Int = 30,
     val distanceM: Float = 0f,
     val alarming: Boolean = false,
-    val acknowledged: Boolean = false, // per „Stumm" quittiert – re-armt beim Zurückdriften
+    val acknowledged: Boolean = false, // per „Stumm" quittiert, re-armt beim Zurückdriften
 )
 
 /** Prozessweiter Halter des Ankeralarm-Zustands; wird vom [AnchorService] gefüttert. */

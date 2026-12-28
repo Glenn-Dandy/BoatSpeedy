@@ -7,19 +7,19 @@ import kotlin.math.hypot
 data class FlowMark(val x: Double, val y: Double, val angleDeg: Double)
 
 /**
- * Setzt die Winkel für die Fließrichtung entlang eines Flusses, **in gleichen Abständen auf
- * dem Bildschirm** statt in Metern.
+ * Setzt die Winkel für die Fließrichtung entlang eines Flusses, in gleichen Abständen auf dem
+ * Bildschirm statt in Metern.
  *
  * In Metern gemessen stünden sie beim Hineinzoomen weit auseinander und beim Herauszoomen
- * als Brei aufeinander. So bleibt das Muster bei jeder Zoomstufe gleich ruhig — das ist der
+ * als Brei aufeinander. So bleibt das Muster bei jeder Zoomstufe gleich ruhig, das ist der
  * Unterschied zur eigenen Spur, deren Pfeile an Messpunkten hängen.
  *
  * Reine Rechnung ohne Android, damit sie prüfbar bleibt: die Zeichnung auf der Karte
  * wandelt die Koordinaten vorher in Bildschirmpunkte um und malt hinterher nur noch.
  *
- * @param xs, ys der Fluss in Bildschirmpunkten, **stromab** geordnet.
+ * @param xs, ys der Fluss in Bildschirmpunkten, stromab geordnet.
  * @param step Abstand zwischen zwei Winkeln.
- * @param offset wie weit vom Anfang der erste sitzt — halb so weit wie [step], sonst
+ * @param offset wie weit vom Anfang der erste sitzt, halb so weit wie [step], sonst
  *   klebte an jedem Wegende ein Winkel, und wo zwei Wege aneinanderstoßen, zwei.
  * @return Winkel in Grad, 0 = nach rechts, im Uhrzeigersinn wie auf dem Bildschirm.
  */

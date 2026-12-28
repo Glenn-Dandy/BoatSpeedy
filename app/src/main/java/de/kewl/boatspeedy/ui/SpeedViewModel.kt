@@ -217,7 +217,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-        // Sobald eine Position da ist (GPS-Fix), sofort prüfen – beim Rausfahren
+        // Sobald eine Position da ist (GPS-Fix), sofort prüfen, beim Rausfahren
         // soll eine Warnung gleich kommen, nicht erst beim nächsten 10-Min-Tick.
         viewModelScope.launch {
             _gps.map { it.latitude != null && it.longitude != null }
@@ -554,7 +554,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
     /** Fahrt starten (Vordergrunddienst, misst auch im Hintergrund weiter). */
     fun startTrip() = LocationService.start(getApplication<Application>())
 
-    /** Fahrt stoppen – Kennzahlen bleiben stehen. */
+    /** Fahrt stoppen, Kennzahlen bleiben stehen. */
     fun stopTrip() = LocationService.stop(getApplication<Application>())
 
     // --- Settings-Schreibzugriffe ---
@@ -570,6 +570,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowRangeTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowRangeTile(v) }
     fun setShowMapTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowMapTile(v) }
     fun setShowTripTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowTripTile(v) }
+    fun setShowCourseTile(v: Boolean) = viewModelScope.launch { settingsRepo.setShowCourseTile(v) }
     fun setDashboardOrder(v: String) = viewModelScope.launch { settingsRepo.setDashboardOrder(v) }
     fun setMapTileSize(v: Int) = viewModelScope.launch { settingsRepo.setMapTileSize(v) }
 
@@ -580,11 +581,12 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
         DashboardTile.MAP -> setShowMapTile(sichtbar)
         DashboardTile.TRIP -> setShowTripTile(sichtbar)
         DashboardTile.GPS -> setShowSatDetails(sichtbar)
+        DashboardTile.COURSE -> setShowCourseTile(sichtbar)
     }
 
-    /** Anordnung ab Werk: alle Kacheln sichtbar, Standardreihenfolge, Karte in mittlerer Größe. */
+    /** Anordnung ab Werk: alle Kacheln sichtbar außer Kurs und Position, Standardreihenfolge, Karte in mittlerer Größe. */
     fun resetDashboardLayout() = viewModelScope.launch {
-        DashboardTile.entries.forEach { setTileVisible(it, true) }
+        DashboardTile.entries.forEach { setTileVisible(it, it != DashboardTile.COURSE) }
         settingsRepo.setDashboardOrder("")
         settingsRepo.setMapTileSize(1)
     }
@@ -612,18 +614,15 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
         if (!v) WeatherRepository.clear() else maybeWeather(force = true)
     }
 
-    /** Beste verfügbare Position: Fused-GPS aus dem State, sonst LocationManager-Last-Known
-     *  (den Fake-GPS-Apps meist füttern, auch wenn der Fused-Provider sie nicht durchreicht). */
+    /** Beste verfügbare Position: der GPS-Wert aus dem State, sonst der letzte bekannte vom
+     *  GPS-Provider. Nur GPS, kein WLAN und kein Mobilfunk (Issue #59). */
     @SuppressLint("MissingPermission")
     private fun bestPosition(): Pair<Double, Double>? {
         val g = _gps.value
         if (g.latitude != null && g.longitude != null) return g.latitude!! to g.longitude!!
         val lm = getApplication<Application>().getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            val loc = runCatching { lm.getLastKnownLocation(p) }.getOrNull()
-            if (loc != null) return loc.latitude to loc.longitude
-        }
-        return null
+        val loc = runCatching { lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
+        return loc?.let { it.latitude to it.longitude }
     }
     fun setWeatherAlarmOn(v: Boolean) = viewModelScope.launch { settingsRepo.setWeatherAlarmOn(v) }
     fun setDevMode(v: Boolean) = viewModelScope.launch { settingsRepo.setDevMode(v) }
@@ -754,7 +753,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
         val raw = gps.speedMs
         val acc = gps.accuracyM
         val jetzt = SystemClock.elapsedRealtimeNanos()
-        // **Nur ein frischer Fix zählt.** Drinnen kommen keine neuen Positionen, die
+        // Nur ein frischer Fix zählt. Drinnen kommen keine neuen Positionen, die
         // Satellitenmeldungen schicken aber die alte immer wieder durch; ihr Tempo stand
         // dann fest auf dem Tacho, als wäre es gerade gemessen.
         val frisch = gps.fixNanos?.let { jetzt - it <= HALTEN_NS } ?: false
@@ -762,7 +761,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
         val good = frisch && raw != null && (acc == null || acc <= MAX_ACCURACY_M)
 
         if (!good) {
-            // A: kurze Aussetzer/schlechte Fixes überbrücken – letzten Wert halten,
+            // A: kurze Aussetzer/schlechte Fixes überbrücken, letzten Wert halten,
             // erst nach [HALTEN_NS] ohne brauchbaren Fix auf „--" fallen.
             val seit = lastGoodNanos?.let { jetzt - it }
             if (seit == null || seit > HALTEN_NS) {

@@ -8,22 +8,25 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.PriorityQueue
 
-/** Ein Punkt auf der Karte – bewusst ohne osmdroid-Typen, damit das hier testbar bleibt. */
+/** Ein Punkt auf der Karte, bewusst ohne osmdroid-Typen, damit das hier testbar bleibt. */
 data class LatLon(val lat: Double, val lon: Double)
+
+/** Ob es die Stelle auf der Erde gibt. NaN fällt mit heraus. */
+fun gueltigeKoordinate(lat: Double, lon: Double): Boolean = lat in -90.0..90.0 && lon in -180.0..180.0
 
 /** Was auf dem Weg liegen kann. Ein Wehr heißt in aller Regel: hier ist Schluss. */
 enum class ObstacleKind { LOCK, WEIR, SLUICE, DAM, BRIDGE, LANDING, POWER }
 
 /**
  * Wozu ein Ein- oder Ausstieg am Ufer taugt, so wie OSM ihn führt: eine Slipanlage zum
- * Einsetzen, ein Kanu-Einstieg, ein Ausstieg vor dem Wehr — oft beides an einem Punkt.
+ * Einsetzen, ein Kanu-Einstieg, ein Ausstieg vor dem Wehr, oft beides an einem Punkt.
  */
 enum class LandingKind { SLIPWAY, PUT_IN, EGRESS, PUT_IN_EGRESS }
 
 /**
  * Eine Schleuse, ein Wehr oder Ähnliches auf der Route.
  *
- * Die Angaben stammen aus OpenStreetMap und werden **unverändert** weitergereicht — die
+ * Die Angaben stammen aus OpenStreetMap und werden unverändert weitergereicht, die
  * Öffnungszeiten stehen dort in einer festen Schreibweise, und sie zu übersetzen hieße,
  * sie zu raten. Wer vor einer Schleuse steht, will lesen, was dort gilt, nicht eine
  * Auslegung davon.
@@ -47,7 +50,7 @@ data class Obstacle(
     val cemt: String? = null,
     /**
      * Die Kammer als Linie, sofern es eine ist. Daran wird entschieden, welche Tore zu
-     * ihr gehören — ein fester Abstand vom Symbol reichte nicht, am Dortmund-Ems-Kanal
+     * ihr gehören, ein fester Abstand vom Symbol reichte nicht, am Dortmund-Ems-Kanal
      * sind die Kammern 165 bis 225 m lang.
      */
     val line: List<LatLon> = emptyList(),
@@ -56,7 +59,7 @@ data class Obstacle(
     /** Bei [ObstacleKind.LANDING]: wozu die Stelle am Ufer taugt. */
     val landingKind: LandingKind? = null,
 ) {
-    /** Ob es überhaupt etwas zu lesen gibt — sonst lohnt kein Antippen. */
+    /** Ob es überhaupt etwas zu lesen gibt, sonst lohnt kein Antippen. */
     val hasInfo: Boolean
         // Ein Ein- oder Ausstieg hat auch ohne Namen etwas zu sagen: wozu er taugt.
         get() = kind == ObstacleKind.LANDING || kind == ObstacleKind.POWER ||
@@ -96,10 +99,10 @@ data class NavTarget(
     /** Dieselben Stücke als Linienzüge, für die Karte. */
     val portage: List<List<LatLon>> = emptyList(),
     /**
-     * Gesetzt, wenn die Strecke von einem **festgelegten Startpunkt** aus geplant wurde
+     * Gesetzt, wenn die Strecke von einem festgelegten Startpunkt aus geplant wurde
      * und nicht vom Boot. Eine geplante Strecke hängt nicht am eigenen Fahren: Sie wird
      * nicht mitgeführt und nicht beim Ankommen abgeräumt, sondern bleibt liegen, bis man
-     * sie verwirft — man plant sie ja im Voraus.
+     * sie verwirft, man plant sie ja im Voraus.
      */
     val plannedFrom: LatLon? = null,
     /** Mit welchem Fahrzeug gerechnet wurde, wenn bekannt. */
@@ -110,7 +113,7 @@ data class NavTarget(
      */
     val anfahrt: LatLon? = null,
     /**
-     * Gesetzt heißt: Diese Strecke wird **nachgefahren**, und der Wert ist der Punkt, bis
+     * Gesetzt heißt: Diese Strecke wird nachgefahren, und der Wert ist der Punkt, bis
      * zu dem man ihr schon gefolgt ist. Gesucht wird nur vorwärts von dort; sonst hieße es
      * bei einer Fahrt hin und zurück schon am Start „angekommen", denn dort endet sie auch.
      */
@@ -241,7 +244,7 @@ fun bearingDeg(a: LatLon, b: LatLon): Float {
  * −180 … +180 Grad, negativ = nach backbord, positiv = nach steuerbord.
  *
  * Genau das zeigt der Pfeil an. Steht er senkrecht, stimmt der Kurs; zeigt er nach
- * rechts, muss man nach rechts — man muss die Karte dafür nicht lesen.
+ * rechts, muss man nach rechts, man muss die Karte dafür nicht lesen.
  */
 fun relativeBearing(courseDeg: Float, targetBearingDeg: Float): Float {
     var d = (targetBearingDeg - courseDeg) % 360f
@@ -255,7 +258,7 @@ fun relativeBearing(courseDeg: Float, targetBearingDeg: Float): Float {
  * von dort bis ans Ende.
  *
  * Der Weg selbst bleibt unangetastet. Ein früherer Versuch schnitt das Zurückgelegte
- * tatsächlich ab — und kürzte dabei bei **jeder** Meldung um einen Punkt, auch im Stand.
+ * tatsächlich ab, und kürzte dabei bei jeder Meldung um einen Punkt, auch im Stand.
  * Nach ein paar Sekunden war die Route aufgefressen.
  */
 fun remainingAlong(path: List<LatLon>, from: LatLon): Double {
@@ -274,7 +277,7 @@ fun remainingAlong(path: List<LatLon>, from: LatLon): Double {
 fun pathLengthM(path: List<LatLon>): Double =
     path.zipWithNext().sumOf { (a, b) -> distanceM(a, b) }
 
-/** Was beim Routen schiefgehen kann – jeder Fall bekommt in der UI seinen eigenen Text. */
+/** Was beim Routen schiefgehen kann, jeder Fall bekommt in der UI seinen eigenen Text. */
 enum class RouteError { TOO_FAR, NO_NETWORK, SERVICE_BUSY, NO_WATERWAYS, NOT_ON_WATER, NO_CONNECTION }
 
 /** Was bei der Overpass-Abfrage herauskam. */
@@ -296,7 +299,7 @@ sealed interface RouteResult {
          * Strecke liegen. Beim Kanu sperrt das nicht, aber es gehört gesagt.
          */
         val restrictedM: Double = 0.0,
-        /** Dieselben Abschnitte als Linienzüge — die Karte zeichnet sie rot. */
+        /** Dieselben Abschnitte als Linienzüge, die Karte zeichnet sie rot. */
         val restricted: List<List<LatLon>> = emptyList(),
         /** Strecke gegen die Strömung eines Flusses, in Metern. */
         val upstreamM: Double = 0.0,
@@ -313,7 +316,7 @@ sealed interface RouteResult {
 /**
  * Routet entlang der Wasserwege aus OpenStreetMap.
  *
- * Es gibt keinen fertigen Routendienst fürs Wasser — die üblichen kennen Straßen. Also
+ * Es gibt keinen fertigen Routendienst fürs Wasser, die üblichen kennen Straßen. Also
  * nehmen wir die Wasserwege aus den geladenen Kacheln (ODbL, dieselbe Datenquelle wie
  * die Karte), bauen daraus ein Wegenetz und suchen den günstigsten Weg. Fehlen die
  * Kacheln, fragt die App stattdessen die Overpass-Schnittstelle, und nur dann braucht
@@ -325,14 +328,14 @@ sealed interface RouteResult {
 object WaterRouter {
 
     /**
-     * Wie weit ein Ziel entfernt sein darf — und das hängt davon ab, woher die Daten
+     * Wie weit ein Ziel entfernt sein darf, und das hängt davon ab, woher die Daten
      * kommen.
      *
-     * **Über Overpass** würde ein Ziel in 200 km Entfernung eine Abfrage über ein
+     * Über Overpass würde ein Ziel in 200 km Entfernung eine Abfrage über ein
      * Rechteck von halb Deutschland auslösen; der Server lehnt das ab oder rechnet
      * minutenlang. Dort bleibt es bei sechzig Kilometern.
      *
-     * **Aus den Kacheln** entfällt der Grund vollständig: Die Daten liegen auf dem
+     * Aus den Kacheln entfällt der Grund vollständig: Die Daten liegen auf dem
      * Gerät, Lesen kostet nichts, und die Wegsuche über ein paar hunderttausend Knoten
      * ist eine Sache von Millisekunden. Die alte Grenze hätte dort nur noch grundlos
      * gebremst.
@@ -354,17 +357,15 @@ object WaterRouter {
     private const val SNAP = 1_000_000.0
 
     /**
-     * Mehrere Overpass-Server, der Reihe nach. Ein einzelner fest verdrahteter reicht
-     * nicht: Am 2026-09-04 war `overpass-api.de` von hier aus **gar nicht** erreichbar —
-     * drei Versuche, keine Verbindung —, während ein Spiegel dieselbe Abfrage in zwei
-     * Sekunden beantwortete. Das Routing meldete daraufhin „keine Verbindung zu den
-     * Kartendaten", obwohl das Gerät online war und die Daten es hergaben.
+     * Mehrere Overpass-Server, der Reihe nach. Ein einzelner reicht nicht: Am 2026-09-04 war
+     * `overpass-api.de` gar nicht erreichbar, während ein Spiegel dieselbe Abfrage in zwei
+     * Sekunden beantwortete.
      *
      * Es sind öffentliche, gespendete Server. Deshalb wird immer erst der nächste
      * versucht, wenn der vorige nicht antwortet, und nie parallel angefragt.
      *
-     * **Nur weltweite Instanzen.** `overpass.osm.ch` etwa antwortet in 0,17 s mit
-     * gültigem JSON und null Elementen, weil es nur die Schweiz enthält — die App würde
+     * Nur weltweite Instanzen. `overpass.osm.ch` etwa antwortet in 0,17 s mit
+     * gültigem JSON und null Elementen, weil es nur die Schweiz enthält, die App würde
      * daraufhin überzeugt „hier sind keine Wasserwege verzeichnet" melden. Ein regionaler
      * Spiegel ist schlimmer als gar keiner.
      */
@@ -376,7 +377,7 @@ object WaterRouter {
 
     /**
      * Nur befahrbares Wasser. Gräben und Entwässerungen (`ditch`, `drain`, `stream`) sind
-     * in OSM zahlreich, hängen kaum zusammen und taugen für kein Boot — im Testgebiet
+     * in OSM zahlreich, hängen kaum zusammen und taugen für kein Boot, im Testgebiet
      * blähten sie das Netz von 220 auf 2633 Wege auf, ohne eine einzige Fahrtstrecke
      * hinzuzufügen.
      *
@@ -389,14 +390,14 @@ object WaterRouter {
     /**
      * Bäche standen hier eine Zeit lang zusätzlich für das Kanu. Sie sind es nicht wert:
      * kaum einer ist befahrbar, sie machten 87 % der Datenmenge aus, und sie vermischten
-     * zwei verschiedene Fragen. **Welche Gewässerart** ins Netz kommt, hängt nicht vom
-     * Fahrzeug ab — sondern nur, **was dort verboten ist**. Siehe [isForbidden].
+     * zwei verschiedene Fragen. Welche Gewässerart ins Netz kommt, hängt nicht vom
+     * Fahrzeug ab, sondern nur, was dort verboten ist. Siehe [isForbidden].
      */
     private fun navigableFor(craft: Craft) = NAVIGABLE
 
     /**
      * Was den Weg versperren oder aufhalten kann. Schleusen kosten Zeit, ein Wehr ist in
-     * aller Regel das Ende der Fahrt — und die Route allein würde beides verschweigen.
+     * aller Regel das Ende der Fahrt, und die Route allein würde beides verschweigen.
      */
     private val OBSTACLES = "lock_gate|weir|dam|sluice_gate"
 
@@ -411,7 +412,7 @@ object WaterRouter {
         /** Befahrbar. */
         FREI,
 
-        /** Nicht befahrbar — kommt gar nicht erst ins Netz. */
+        /** Nicht befahrbar, kommt gar nicht erst ins Netz. */
         GESPERRT,
 
         /**
@@ -427,19 +428,16 @@ object WaterRouter {
 
     /**
      * Wege, die als Fluss oder Kanal getaggt sind, aber nicht befahren werden dürfen oder
-     * können. Ohne diese Prüfung schickt die Route durch **Rohrdurchlässe** und über
-     * gesperrte Abschnitte — im Testgebiet trugen von 307 befahrbar getaggten Wegen 65 ein
-     * `tunnel=culvert`, 43 ein `boat=no` und 29 ein `motorboat=no`. Genau so kommt eine
-     * Route zustande, die an der Schleuse vorbeiführt statt hindurch.
+     * können. Ohne diese Prüfung schickt die Route durch Rohrdurchlässe und über
+     * gesperrte Abschnitte. Im Testgebiet trugen von 307 befahrbar getaggten Wegen 65 ein
+     * `tunnel=culvert`, 43 ein `boat=no` und 29 ein `motorboat=no`.
      *
-     * Die Zugangsmerkmale sind in OpenStreetMap **gestuft**: `access` gilt für alles,
+     * Die Zugangsmerkmale sind in OpenStreetMap gestuft: `access` gilt für alles,
      * `boat` für Boote, `motorboat`/`ship`/`canoe` für die einzelne Art. Das Genauere
-     * schlägt das Allgemeinere — `boat=no` + `canoe=yes` heißt „Boote nein, Kanu ja".
+     * schlägt das Allgemeinere, `boat=no` + `canoe=yes` heißt „Boote nein, Kanu ja".
      *
-     * Vorher wurde flach geprüft und `boat=no` sperrte unbedingt. Auf der oberen Saale, wo
-     * Motorboote verboten sind und Kanus fahren dürfen, riss das Netz damit genau an der
-     * Einsetzstelle Zeutsch: 44 km Saale allein in der Kachel `n50e011` tragen `boat=no`,
-     * nur ein Teil davon zusätzlich `canoe=yes`.
+     * Auf der oberen Saale zählt das: 44 km in der Kachel `n50e011` tragen `boat=no`, nur ein
+     * Teil davon zusätzlich `canoe=yes`.
      */
     /**
      * Namen von Mühl- und Seitengräben: „Lache", auch als Wortende wie „Mühllache" oder
@@ -471,7 +469,7 @@ object WaterRouter {
     }
 
     /**
-     * Ob der Weg dem Kanu **ausdrücklich** verboten ist, mit `canoe=no` oder `access=no`.
+     * Ob der Weg dem Kanu ausdrücklich verboten ist, mit `canoe=no` oder `access=no`.
      * So ein Stück ist für das Umtragen ein Hindernis wie ein Wehr. Ein `boat=no` allein
      * zählt nicht: Das Kanu fährt dort, nur mit Aufschlag.
      */
@@ -481,12 +479,12 @@ object WaterRouter {
 
     private fun zugang(tags: JSONObject?, craft: Craft): Zugang {
         if (tags == null) return Zugang.FREI
-        // Ein Rohr unter einer Straße ist kein Fahrwasser — daran ändert kein Merkmal etwas.
+        // Ein Rohr unter einer Straße ist kein Fahrwasser, daran ändert kein Merkmal etwas.
         if (tags.optString("tunnel") in setOf("culvert", "pipe", "building_passage")) {
             return Zugang.GESPERRT
         }
         val sperre = verbot(tags, craft)
-        // **Lachen sind gesperrt**, außer es steht ausdrücklich eine Erlaubnis daran. Sie
+        // Lachen sind gesperrt, außer es steht ausdrücklich eine Erlaubnis daran. Sie
         // sind in OSM oft `waterway=canal` ohne jedes Merkmal, aber Mühl- und Seitengräben,
         // in denen kein Boot fährt, und kürzer als der Fluss daneben.
         if (istLache(tags)) {
@@ -498,7 +496,7 @@ object WaterRouter {
         }
         return when {
             sperre == null -> Zugang.FREI
-            // Beim Kanu ist ein allgemeines `boat=no` **kein** Ausschluss. Es ist fast immer
+            // Beim Kanu ist ein allgemeines `boat=no` kein Ausschluss. Es ist fast immer
             // gegen Motorboote gemeint; wo Paddeln wirklich untersagt ist, steht `canoe=no`
             // oder `access=no`. Ein hartes Nein nähme dem Kanu die halben Oberläufe.
             craft == Craft.CANOE && sperre == "boat" -> Zugang.EINGESCHRAENKT
@@ -508,20 +506,20 @@ object WaterRouter {
 
     /**
      * Wie weit Start und Ziel vom verzeichneten Wasserweg entfernt liegen dürfen. Diese
-     * Strecken werden als Luftlinie gefahren — vom Liegeplatz aufs Fahrwasser hinaus und
+     * Strecken werden als Luftlinie gefahren, vom Liegeplatz aufs Fahrwasser hinaus und
      * am Ende wieder heran.
      *
      * Fest auf 300 m war zu streng: an einem See oder einer breiten Stelle ist gar keine
      * Linie verzeichnet (Seen sind Flächen, keine Wasserwege), und die Route wurde
      * abgelehnt, statt die Anfahrt einfach gerade zu nehmen. Der erlaubte Abstand wächst
-     * deshalb mit der Gesamtstrecke — bei einer langen Fahrt fällt ein Kilometer Anfahrt
+     * deshalb mit der Gesamtstrecke, bei einer langen Fahrt fällt ein Kilometer Anfahrt
      * kaum ins Gewicht, bei einer kurzen schon.
      */
     private fun maxSnapM(directM: Double) = (directM * 0.35).coerceIn(800.0, 5_000.0)
 
     /**
      * @param tileDir Wo die heruntergeladenen Kacheln liegen. Ist der Ausschnitt davon
-     *   vollständig abgedeckt, wird **gar nicht** gefragt — kein Netz, keine Wartezeit,
+     *   vollständig abgedeckt, wird gar nicht gefragt, kein Netz, keine Wartezeit,
      *   keine überlasteten Server. Fehlt eine Kachel, geht es wie bisher über Overpass.
      */
     fun route(
@@ -531,7 +529,7 @@ object WaterRouter {
         tileDir: java.io.File? = null,
     ): RouteResult {
         val direct = distanceM(from, to)
-        // Zuerst nachsehen, ob die Kacheln reichen — davon hängt ab, wie weit das Ziel
+        // Zuerst nachsehen, ob die Kacheln reichen, davon hängt ab, wie weit das Ziel
         // liegen darf. Umgekehrt hätte eine Fahrt über hundert Kilometer abgelehnt, was
         // vollständig auf dem Gerät liegt.
         val offline = fromTiles(from, to, craft, tileDir)
@@ -553,10 +551,8 @@ object WaterRouter {
         val ways = quelle.ways
         if (ways.isEmpty()) return RouteResult.Failed(RouteError.NO_WATERWAYS)
 
-        // **Das Wasser als Suchraster, einmal.** Es wurde vorher dreimal mit gleichem
-        // Inhalt gebaut: für die Anleger, für die Anschlüsse und für die Prüfung, ob
-        // eine Verbindung den Fluss quert. Beim Kanu war das Netz dadurch dreimal so
-        // teuer wie beim Motorboot. Gebraucht wird es nur zum Umtragen.
+        // Das Wasser als Suchraster, einmal. Anleger, Anschlüsse und die Prüfung, ob eine
+        // Verbindung den Fluss quert, teilen es sich. Gebraucht wird es nur zum Umtragen.
         val wasserRaster = if (craft == Craft.CANOE) segmentRaster(ways, emptySet()) else null
         // Umtragen nur im Kanu. Ein Motorboot trägt niemand um ein Wehr.
         val umtrage = if (craft == Craft.CANOE) quelle.umtrage else emptyList()
@@ -597,14 +593,14 @@ object WaterRouter {
             ?: shortestPath(graph.adj, ends.first, ends.second)
             ?: return RouteResult.Failed(RouteError.NO_CONNECTION)
         val water = knoten.map { it.toLatLon() }
-        // Anfahrt und Auslauf sind Luftlinie – sie werden getrennt zurückgegeben, damit die
+        // Anfahrt und Auslauf sind Luftlinie, sie werden getrennt zurückgegeben, damit die
         // Karte sie anders zeichnen kann: dort fährt man auf eigene Rechnung.
         val full = listOf(from) + water + listOf(to)
         val (flussauf, flussab) = stroemung(knoten, quelle.stromab)
         return RouteResult.Ok(
             path = full,
             water = water,
-            // Über die **ganze** Strecke, samt Anfahrt und Auslauf. Am Wehr endet das
+            // Über die ganze Strecke, samt Anfahrt und Auslauf. Am Wehr endet das
             // Fahrwasser; von dort läuft die Route als Luftlinie weiter, und das Wehr
             // liegt genau darauf. Nur das Fahrwasser zu prüfen hieße: kein Hinweis
             // ausgerechnet dort, wo die Fahrt aufhört.
@@ -631,7 +627,7 @@ object WaterRouter {
      * `whitewater=put_in;egress`, 40 m auseinander, das Wehr dazwischen. Sie sind genau
      * dafür eingetragen, und ohne eine Verbindung zwischen ihnen endet die Route am Wehr.
      *
-     * Gezogen wird die Linie nur, wenn eine **Sperre zwischen ihnen liegt**. Sonst wäre
+     * Gezogen wird die Linie nur, wenn eine Sperre zwischen ihnen liegt. Sonst wäre
      * jede zweite Slipanlage am gegenüberliegenden Ufer eine Abkürzung über Land, und die
      * Route spränge quer über den Fluss.
      */
@@ -646,14 +642,14 @@ object WaterRouter {
             .distinctBy { "%.5f,%.5f".format(it.lat, it.lon) }
         if (ufer.size < 2) return emptyList()
         val sperren = raster(barriers.toList())
-        // **Ein verbotenes Stück Fluss sperrt wie ein Wehr.** Am alten Zeiss-Wehr in Saalfeld
+        // Ein verbotenes Stück Fluss sperrt wie ein Wehr. Am alten Zeiss-Wehr in Saalfeld
         // steht kein Wehr mehr in OSM, nur 200 m Saale mit `canoe=no` und an beiden Enden ein
         // Anleger. Geprüft wird gegen die Linie, nicht gegen ihre Punkte: Das Stück hat nur
         // drei davon, und keiner liegt nah an der Mitte zwischen den Anlegern.
         val verboten = if (sperrstuecke.isEmpty()) null else segmentRaster(sperrstuecke, emptySet())
-        // Geprüft wird nur gegen das **Wasser**, nicht gegen das Wehr. Am Wehr Reschwitz
+        // Geprüft wird nur gegen das Wasser, nicht gegen das Wehr. Am Wehr Reschwitz
         // liegen Aus- und Einstieg beide am selben Ufer, und die Linie zwischen ihnen
-        // streift das Wehr an seinem Ende — dort, wo es an Land stößt und wo man
+        // streift das Wehr an seinem Ende, dort, wo es an Land stößt und wo man
         // vorbeiträgt. Diese Prüfung hatte genau die Umtragungen verhindert, um die es
         // geht.
         val raus = ArrayList<List<Node>>()
@@ -736,7 +732,7 @@ object WaterRouter {
     /**
      * Wie viel der gefundenen Strecke über Abschnitte mit allgemeinem Bootsverbot läuft.
      *
-     * Gezählt wird nur, wenn **beide** Enden eines Stücks auf einem solchen Abschnitt
+     * Gezählt wird nur, wenn beide Enden eines Stücks auf einem solchen Abschnitt
      * liegen. Ein Punkt allein sagt nichts: An der Naht zweier Wege gehört er beiden, und
      * eine einzelne Kante würde sonst dem falschen zugeschlagen.
      */
@@ -753,8 +749,8 @@ object WaterRouter {
      * Wie viel der Strecke gegen und wie viel mit der Strömung läuft: (flussauf, flussab).
      *
      * Das Netz ist ungerichtet, die Route also eine Folge von Punkten ohne Richtung. Für
-     * jedes Stück wird nachgesehen, ob es in Zeichenrichtung eines Flusses liegt — dann
-     * flussab — oder umgekehrt. Liegt es auf keinem Fluss, zählt es nirgends mit: Ein
+     * jedes Stück wird nachgesehen, ob es in Zeichenrichtung eines Flusses liegt, dann
+     * flussab, oder umgekehrt. Liegt es auf keinem Fluss, zählt es nirgends mit: Ein
      * Kanal steht still, und eine Zahl dafür wäre erfunden.
      */
     private fun stroemung(path: List<Node>, stromab: Set<Kante>): Pair<Double, Double> {
@@ -771,10 +767,10 @@ object WaterRouter {
     }
 
     /**
-     * Dieselben Stücke als **zusammenhängende Züge**, damit die Karte sie zeichnen kann.
+     * Dieselben Stücke als zusammenhängende Züge, damit die Karte sie zeichnen kann.
      *
      * Eine Kilometerzahl sagt, wie viel gesperrt ist, aber nicht wo. Als eigene Linie über
-     * der Route sieht man auf einen Blick, welcher Teil der Fahrt es betrifft — und ob er
+     * der Route sieht man auf einen Blick, welcher Teil der Fahrt es betrifft, und ob er
      * am Anfang liegt, in der Mitte oder kurz vor dem Ziel.
      */
     private fun eingeschraenkteZuege(path: List<Node>, punkte: Set<Node>): List<List<LatLon>> {
@@ -795,12 +791,10 @@ object WaterRouter {
     }
 
     /**
-     * Schleusen und Wehre eines Ausschnitts aus den Kacheln — ohne gesetzte Route.
+     * Schleusen und Wehre eines Ausschnitts aus den Kacheln, ohne gesetzte Route.
      *
-     * Bisher gab es sie nur entlang einer gerechneten Strecke. Wer wissen wollte, wann
-     * eine Schleuse öffnet, musste erst ein Ziel setzen; dabei liegen alle Schleusen des
-     * Gebiets längst auf dem Gerät. Fehlt eine Kachel, kommt eben nichts — geholt wird
-     * dafür nichts, das entscheidet der Aufrufer.
+     * So lässt sich nachsehen, wann eine Schleuse öffnet, ohne ein Ziel zu setzen. Fehlt eine
+     * Kachel, kommt nichts; nachgeladen wird hier nicht, das entscheidet der Aufrufer.
      */
     fun obstaclesIn(
         dir: java.io.File?,
@@ -846,7 +840,7 @@ object WaterRouter {
     }
 
     /**
-     * Die Flüsse eines Ausschnitts, jeder **stromab** gezeichnet — für die Winkel, die
+     * Die Flüsse eines Ausschnitts, jeder stromab gezeichnet, für die Winkel, die
      * auf der Karte die Fließrichtung zeigen.
      *
      * Nur `waterway=river`. Kanäle stehen still, und ihre Zeichenrichtung ist Zufall; ein
@@ -878,7 +872,7 @@ object WaterRouter {
                 }
                 if (punkte.size < 2) continue
                 // Nur, was den Ausschnitt berührt. Ein Weg, der über eine Kachelkante
-                // läuft, steht in beiden — einmal reicht.
+                // läuft, steht in beiden, einmal reicht.
                 if (punkte.none { it.lat in south..north && it.lon in west..east }) continue
                 val schluessel = "${punkte.first()}|${punkte.last()}|${punkte.size}"
                 if (gesehen.add(schluessel)) out.add(punkte)
@@ -890,16 +884,16 @@ object WaterRouter {
     /* ------------------------------ Daten holen ------------------------------ */
 
     /**
-     * Liest den benötigten Ausschnitt aus den Kacheln — oder `null`, wenn auch nur eine
+     * Liest den benötigten Ausschnitt aus den Kacheln, oder `null`, wenn auch nur eine
      * fehlt. Halb aus Kacheln und halb vom Server zusammenzusetzen wäre der schlechteste
      * Fall: Die Naht läge irgendwo im Netz, und die Route bräche genau dort ab.
      */
-    /** Was der Router zum Rechnen braucht — egal woher es kommt. */
+    /** Was der Router zum Rechnen braucht, egal woher es kommt. */
     private class Quelle(
         val ways: List<List<Node>>,
         val obstacles: List<Obstacle>,
         val barriers: Set<Node>,
-        /** Punkte auf Abschnitten mit allgemeinem Bootsverbot — befahrbar, aber gemeldet. */
+        /** Punkte auf Abschnitten mit allgemeinem Bootsverbot, befahrbar, aber gemeldet. */
         val eingeschraenkt: Set<Node> = emptySet(),
         val stromab: Set<Kante> = emptySet(),
         /** Wege über Land um ein Wehr herum, für das Kanu. */
@@ -912,11 +906,11 @@ object WaterRouter {
     )
 
     /**
-     * Liest den benötigten Ausschnitt aus den Kacheln — oder `null`, wenn auch nur eine
+     * Liest den benötigten Ausschnitt aus den Kacheln, oder `null`, wenn auch nur eine
      * fehlt. Halb aus Kacheln und halb vom Server zusammenzusetzen wäre der schlechteste
      * Fall: Die Naht läge irgendwo im Netz, und die Route bräche genau dort ab.
      *
-     * Ausgewertet wird **Kachel für Kachel**, nicht am Stück: Nur so bleibt der Speicher
+     * Ausgewertet wird Kachel für Kachel, nicht am Stück: Nur so bleibt der Speicher
      * bei langen Strecken im Rahmen.
      */
     private fun fromTiles(
@@ -940,9 +934,7 @@ object WaterRouter {
         val kanalWege = ArrayList<List<Node>>()
         val sperrstuecke = ArrayList<List<Node>>()
         val ok = MapTiles.forEach(tileDir, ids) { json ->
-            // **Einmal lesen, dreimal auswerten.** Vorher las jede der drei Auswertungen
-            // die Kachel selbst ein; bei Kahla nach Lübeck waren das 4,6 von 10,6
-            // Sekunden, zwei Drittel davon doppelte Arbeit.
+            // Einmal lesen, dreimal auswerten. Das Einlesen der Kacheln ist der teuerste Teil.
             val el = elemente(json)
             val w = parseWays(el, craft)
             ways.addAll(w.ways)
@@ -967,7 +959,7 @@ object WaterRouter {
         val north = maxOf(from.lat, to.lat) + BBOX_PADDING_DEG
         val west = minOf(from.lon, to.lon) - BBOX_PADDING_DEG
         val east = maxOf(from.lon, to.lon) + BBOX_PADDING_DEG
-        // Wasserwege und Hindernisse in **einer** Anfrage – eine zweite würde noch einmal
+        // Wasserwege und Hindernisse in einer Anfrage, eine zweite würde noch einmal
         // zwei bis vier Sekunden kosten.
         val query = """
             [out:json][timeout:30];
@@ -992,8 +984,8 @@ object WaterRouter {
     /**
      * Schickt die Abfrage an den ersten Server, der antwortet.
      *
-     * „Antwortet" heißt: HTTP 200 **und** JSON. Overpass liefert bei Überlast gern 504
-     * oder eine XML-Fehlerseite mit Status 200 — beides als Ergebnis durchzureichen
+     * „Antwortet" heißt: HTTP 200 und JSON. Overpass liefert bei Überlast gern 504
+     * oder eine XML-Fehlerseite mit Status 200, beides als Ergebnis durchzureichen
      * hieße, dem Nutzer „hier sind keine Wasserwege verzeichnet" zu zeigen, wo in
      * Wirklichkeit nur der Server müde war.
      */
@@ -1011,14 +1003,14 @@ object WaterRouter {
 
     /**
      * Der zuletzt erfolgreiche Server wird zuerst gefragt. Sonst kostet ein toter erster
-     * Eintrag bei **jeder** Route erneut die volle Wartezeit.
+     * Eintrag bei jeder Route erneut die volle Wartezeit.
      */
     @Volatile
     private var lastGoodHost: String? = null
 
     /**
-     * Für Beiwerk wie die Geschwindigkeitsschilder: **ein** Durchgang, keine Wiederholung.
-     * Fehlen die Schilder, ist nichts verloren — die Server aber sind knapp, und eine
+     * Für Beiwerk wie die Geschwindigkeitsschilder: ein Durchgang, keine Wiederholung.
+     * Fehlen die Schilder, ist nichts verloren, die Server aber sind knapp, und eine
      * Route, die daneben ansteht, soll sie nicht mit Nebensachen belegt vorfinden.
      */
     internal fun postOverpass(query: String): String? =
@@ -1027,9 +1019,9 @@ object WaterRouter {
     /**
      * Fragt die Server der Reihe nach, in mehreren Anläufen und mit einer Gesamtfrist.
      *
-     * Unterscheidet dabei, **warum** es nicht geklappt hat: Hat überhaupt kein Server
+     * Unterscheidet dabei, warum es nicht geklappt hat: Hat überhaupt kein Server
      * geantwortet, ist es ein Verbindungsproblem. Kamen Antworten, waren aber unbrauchbar
-     * (504, XML-Fehlerseite), ist der Dienst überlastet — und dann ist „keine Verbindung
+     * (504, XML-Fehlerseite), ist der Dienst überlastet, und dann ist „keine Verbindung
      * zu den Kartendaten" schlicht die falsche Auskunft.
      */
     internal fun askOverpass(query: String, rounds: Int = ROUNDS): OverpassResult {
@@ -1046,7 +1038,7 @@ object WaterRouter {
                 if (looksLikeJson(reply.body)) {
                     if (!isComplete(reply.body!!)) {
                         // Teilantwort: der Server hat abgebrochen. Wie ein Fehlschlag
-                        // behandeln — der nächste Server hat vielleicht mehr Luft.
+                        // behandeln, der nächste Server hat vielleicht mehr Luft.
                         answered = true
                         continue
                     }
@@ -1059,7 +1051,7 @@ object WaterRouter {
         return if (answered) OverpassResult.Busy else OverpassResult.Unreachable
     }
 
-    /** [reached] sagt, ob der Server überhaupt geantwortet hat – egal mit was. */
+    /** [reached] sagt, ob der Server überhaupt geantwortet hat, egal mit was. */
     private class Reply(val body: String?, val reached: Boolean)
 
     private fun post(host: String, query: String): Reply {
@@ -1078,14 +1070,12 @@ object WaterRouter {
             }
             try {
                 c.outputStream.use { it.write(("data=" + URLEncoder.encode(query, "UTF-8")).toByteArray()) }
-                // Hier steht die Verbindung und die Abfrage ist draußen — der Server ist
+                // Hier steht die Verbindung und die Abfrage ist draußen, der Server ist
                 // also erreichbar. Was danach passiert, ist seine Sache.
                 //
-                // Vorher stand diese Zeile hinter `responseCode`, und das war falsch: ein
-                // 504 kommt erst nach 35 bis 40 s, unsere Lesefrist liegt bei 15. Der
-                // Abbruch flog als Zeitüberschreitung heraus, `reached` blieb falsch, und
-                // die App meldete „keine Verbindung zu den Kartendaten" — obwohl alle drei
-                // Server erreichbar und bloß überlastet waren.
+                // Die Zeile muss vor `responseCode` stehen: Ein 504 kommt erst nach 35 bis 40
+                // s, die Lesefrist liegt bei 15. Sonst hieße überlastet fälschlich „keine
+                // Verbindung".
                 reached = true
                 val code = c.responseCode
                 if (code != 200) return@runCatching null
@@ -1105,23 +1095,23 @@ object WaterRouter {
         body != null && body.trimStart().startsWith("{")
 
     /**
-     * Ist die Antwort **vollständig**, oder nur so weit der Server kam?
+     * Ist die Antwort vollständig, oder nur so weit der Server kam?
      *
      * Overpass bricht eine zu große Abfrage nach seiner Zeitgrenze ab und liefert
-     * trotzdem Status 200 mit gültigem JSON — nur eben mit den Daten, die bis dahin
+     * trotzdem Status 200 mit gültigem JSON, nur eben mit den Daten, die bis dahin
      * zusammengekommen sind, und einem `remark` daneben. Gemessen: eine Abfrage über
      * den Rhein von Basel bis Mainz kam mit *null* Elementen und
      * „runtime error: Query timed out" zurück.
      *
      * Ungeprüft durchgereicht ergibt das ein Wegenetz mit Löchern, und die App meldet
-     * dann „kein durchgehender Wasserweg" — ehrlich, aber mit falscher Begründung: Der
+     * dann „kein durchgehender Wasserweg", ehrlich, aber mit falscher Begründung: Der
      * Weg ist da, nur die Antwort war es nicht. Eine unvollständige Auskunft ist
      * schlimmer als gar keine, weil sie wie ein Ergebnis aussieht.
      */
     internal fun isComplete(body: String): Boolean {
         // Bewusst über den Text und nicht über JSONObject: Die Antwort ist bei langen
         // Strecken megabytegroß, und sie nur wegen einer Bemerkung vollständig zu
-        // zerlegen wäre Verschwendung. Nebenbei bleibt es damit im Unit-Test prüfbar —
+        // zerlegen wäre Verschwendung. Nebenbei bleibt es damit im Unit-Test prüfbar,
         // dort ist org.json nur eine Attrappe, die immer Leerwerte liefert.
         return REMARK.findAll(body).none { m ->
             val remark = m.groupValues[1]
@@ -1132,7 +1122,7 @@ object WaterRouter {
 
     /**
      * Ohne Zeilenanker, weil Overpass alles in eine Zeile schreibt. Gesucht wird nach
-     * **Overpass' eigenem Wortlaut**, nicht nach jeder Bemerkung: `remark` gibt es auch
+     * Overpass' eigenem Wortlaut, nicht nach jeder Bemerkung: `remark` gibt es auch
      * als OSM-Merkmal an Wegen, und das darf eine Route nicht scheitern lassen.
      */
     private val REMARK = Regex(""""remark"\s*:\s*"((?:[^"\\]|\\.)*)"""")
@@ -1142,17 +1132,17 @@ object WaterRouter {
      *
      * Getrennt gehalten statt am Weg vermerkt: Das Netz wird auf gerundete Punkte gebaut,
      * und danach ist der einzelne Weg nicht mehr zu erkennen. Über die Punktmenge lässt
-     * sich hinterher an der fertigen Strecke ablesen, wie viel davon eingeschränkt war —
+     * sich hinterher an der fertigen Strecke ablesen, wie viel davon eingeschränkt war,
      * ohne den Graphen dafür umzubauen.
      */
     private class Wege(
         val ways: List<List<Node>>,
         val eingeschraenkt: Set<Node>,
-        /** Kanten von Flüssen, in Zeichenrichtung — also stromab. */
+        /** Kanten von Flüssen, in Zeichenrichtung, also stromab. */
         val stromab: Set<Kante> = emptySet(),
         /** Wege über Land um ein Wehr herum. */
         val umtrage: List<List<Node>> = emptyList(),
-        /** Stücke, die zu einem Kanal gehören — für das Kanu ein Umweg zweiter Wahl. */
+        /** Stücke, die zu einem Kanal gehören, für das Kanu ein Umweg zweiter Wahl. */
         val kanal: Set<Kante> = emptySet(),
         /** Kanäle ohne Schleuse, als ganze Wege: Kandidaten für einen Kraftwerkskanal. */
         val kanalWege: List<List<Node>> = emptyList(),
@@ -1161,7 +1151,7 @@ object WaterRouter {
     )
 
     /**
-     * Ein Stück zwischen zwei Punkten, **mit Richtung**. Das Wegenetz selbst ist
+     * Ein Stück zwischen zwei Punkten, mit Richtung. Das Wegenetz selbst ist
      * ungerichtet; für die Frage „flussauf oder flussab" zählt aber, in welcher Folge die
      * Punkte in OSM stehen.
      */
@@ -1201,15 +1191,15 @@ object WaterRouter {
             }
             ways.add(nodes)
             if (zugang == Zugang.EINGESCHRAENKT) eingeschraenkt.addAll(nodes)
-            // **Nur Flüsse haben eine Fließrichtung.** OSM zeichnet sie stromab; bei der
+            // Nur Flüsse haben eine Fließrichtung. OSM zeichnet sie stromab; bei der
             // Saale laufen 33 von 37 längeren Abschnitten nach Norden, die übrigen sind
-            // Mäander. Kanäle stehen still, und ihre Zeichenrichtung ist Zufall — sie
+            // Mäander. Kanäle stehen still, und ihre Zeichenrichtung ist Zufall, sie
             // zählen weder flussauf noch flussab.
             if (tags?.optString("waterway") == "river") {
                 for ((a, b) in nodes.zipWithNext()) if (a != b) stromab.add(Kante(a, b))
             }
-            // **Mühlgräben und Seitenarme sind Kanäle.** Die Lache bei Porstendorf etwa
-            // schneidet die Saaleschleife ab und ist kürzer — im Kanu will man trotzdem
+            // Mühlgräben und Seitenarme sind Kanäle. Die Lache bei Porstendorf etwa
+            // schneidet die Saaleschleife ab und ist kürzer, im Kanu will man trotzdem
             // den Fluss. Ein Kanal ohne Alternative bleibt davon unberührt: Dort ändert
             // ein gleichmäßiger Aufschlag an der Wahl nichts.
             if (tags?.optString("waterway") == "canal") {
@@ -1256,22 +1246,20 @@ object WaterRouter {
             val el = elements.getJSONObject(i)
             val tags = el.optJSONObject("tags") ?: return@mapNotNull null
             // `lock=yes` gehört dazu, und zwar als Erstes: Die Schleusenkammer trägt in
-            // OSM `waterway=canal` und daneben `lock=yes` — an ihr hängen Name,
+            // OSM `waterway=canal` und daneben `lock=yes`, an ihr hängen Name,
             // Öffnungszeiten und Telefon. Wer nur auf `waterway` schaut, findet höchstens
             // die Tore, und die wissen nichts.
-            // **Brücken mit Durchfahrtshöhe.** Am Elbe-Lübeck-Kanal hängt an fast jeder
+            // Brücken mit Durchfahrtshöhe. Am Elbe-Lübeck-Kanal hängt an fast jeder
             // eine Tafel mit der Höhe; in OSM steht sie als `seamark:type=bridge` mit
-            // `clearance_height`. Bisher war das nur ein Seezeichen unter vielen, mit
-            // durchsichtiger Trefferfläche und ohne eigenes Symbol — und bei gesetzter
-            // Route lag die Linie darüber. Wer wissen muss, ob er druntergeht, soll es
-            // sehen, ohne zu suchen.
+            // `clearance_height`. Sie bekommen ein eigenes Symbol, damit man sie ohne Suchen
+            // sieht.
             val brueckenhoehe = tags.optString("seamark:bridge:clearance_height")
                 .takeIf { it.isNotBlank() }
             val brueckenbreite = tags.optString("seamark:bridge:clearance_width")
                 .takeIf { it.isNotBlank() }
             val ufer = landungsart(tags)
             val kind = when {
-                // **Wasserkraft.** Der Kanal durch die Turbinen ist in OSM ein
+                // Wasserkraft. Der Kanal durch die Turbinen ist in OSM ein
                 // gewöhnlicher Kanal, und die Route nahm ihn gern, weil er am Wehr
                 // vorbeiführt. Dort fährt niemand durch.
                 tags.optString("generator:source") == "hydro" ||
@@ -1308,9 +1296,9 @@ object WaterRouter {
                     LatLon(g.getDouble("lat"), g.getDouble("lon"))
                 }
             }
-            // **Die Mitte entlang der Linie, nicht der mittlere Punkt.** Eine Kammer ist in
+            // Die Mitte entlang der Linie, nicht der mittlere Punkt. Eine Kammer ist in
             // OSM oft nur zwei Punkte lang; `geometry[2 / 2]` ist dann der zweite, also das
-            // Ende — und genau dort sitzt ein Tor. Darum lagen die Symbole auf den Toren.
+            // Ende, und genau dort sitzt ein Tor. Darum lagen die Symbole auf den Toren.
             // Eine Kammer als Fläche (`seamark:type=lock_basin`) ist ein geschlossener
             // Ring. Halbe Länge läge da auf der Gegenseite des Umrisses, also Schwerpunkt.
             val mitte = if (linie.size >= 4 && linie.first() == linie.last()) {
@@ -1328,7 +1316,7 @@ object WaterRouter {
                 // gelegentlich den Namen des Kanals statt den der Schleuse.
                 name = tag("lock_name") ?: tag("name") ?: tag("seamark:name"),
                 // `service_times` ist bei Schleusen genauso verbreitet wie
-                // `opening_hours` — die Oeblitzschleuse führt das eine, die Schleuse
+                // `opening_hours`, die Oeblitzschleuse führt das eine, die Schleuse
                 // Wettin das andere. Wer nur nach einem sucht, findet die Hälfte nicht.
                 openingHours = tag("opening_hours") ?: tag("service_times"),
                 phone = tag("phone"),
@@ -1356,9 +1344,8 @@ object WaterRouter {
      */
     private fun landungsart(tags: JSONObject): LandingKind? {
         val wild = tags.optString("whitewater")
-        // `canoe` wie `whitewater`, auch zusammen als `put_in;egress`. Ein reiner
-        // `canoe=egress` fiel vorher durch; an der Müritz und bei Porstendorf ist das die
-        // übliche Schreibweise.
+        // `canoe` wie `whitewater`, auch zusammen als `put_in;egress`. An der Müritz und bei
+        // Porstendorf steht auch `canoe=egress` allein.
         val kanu = tags.optString("canoe")
         val ein = wild.contains("put_in") || kanu.contains("put_in")
         val aus = wild.contains("egress") || kanu.contains("egress")
@@ -1382,17 +1369,17 @@ object WaterRouter {
         // Tore und Kammerflächen neben der Route vorher heraus, und das Symbol der Route
         // säße woanders als das der Karte.
         //
-        // Die Strecke bekommt dafür ein Raster. Vorher wurde jedes Hindernis mit jedem
-        // ihrer Stücke verglichen, bei Kahla nach Lübeck 10.600 mal 5.100.
+        // Die Strecke bekommt dafür ein Raster, sonst wären es bei Kahla nach Lübeck 10.600 mal
+        // 5.100 Vergleiche.
         val strecke = StreckenRaster(path)
         val nah = all.filter { strecke.abstand(LatLon(it.lat, it.lon), OBSTACLE_UMGEBUNG_M) <= OBSTACLE_UMGEBUNG_M }
             .distinctBy { "%.5f,%.5f".format(it.lat, it.lon) }
-        // Zur **Strecke**, nicht zu ihren Stützpunkten: Das Symbol sitzt in der Mitte der
+        // Zur Strecke, nicht zu ihren Stützpunkten: Das Symbol sitzt in der Mitte der
         // Kammer, bei 225 m Länge über 100 m von jedem Punkt entfernt.
         val gefunden = zusammenlegen(nah).filter { o ->
             val nahGenug = strecke.abstand(LatLon(o.lat, o.lon), OBSTACLE_NEAR_M) <= OBSTACLE_NEAR_M ||
                 o.line.any { strecke.abstand(it, OBSTACLE_NEAR_M) <= OBSTACLE_NEAR_M }
-            // **Ein Wehr zählt, wenn man durch muss oder drumherum trägt.** Nicht, wenn die
+            // Ein Wehr zählt, wenn man durch muss oder drumherum trägt. Nicht, wenn die
             // Strecke nur daran vorbeiführt, etwa auf dem Fluss neben einem Wehr im
             // Seitenarm oder durch die Schleuse daneben. Vierzig Meter Nähe allein sagen
             // darüber nichts.
@@ -1402,7 +1389,7 @@ object WaterRouter {
                 nahGenug
             }
         }
-        // **Ein Wehr, eine Zahl.** In OSM steht dasselbe Wehr oft mehrfach: als Weg und als
+        // Ein Wehr, eine Zahl. In OSM steht dasselbe Wehr oft mehrfach: als Weg und als
         // Knoten, oder in zwei Hälften. In Kahla und Porstendorf zählte es dadurch doppelt.
         val (wehre, rest) = gefunden.partition { it.kind == ObstacleKind.WEIR || it.kind == ObstacleKind.DAM }
         return rest + gruppieren(wehre) { a, b -> wehrAbstand(a, b) <= WEHR_DOPPELT_M }.map { gruppe ->
@@ -1439,7 +1426,7 @@ object WaterRouter {
     /**
      * Ob die Strecke dieses Hindernis wirklich kreuzt, statt nur daran vorbeizuführen.
      *
-     * Zwei Fälle: Das Wehr kreuzt den Fluss frei, oder es teilt einen Punkt mit ihm —
+     * Zwei Fälle: Das Wehr kreuzt den Fluss frei, oder es teilt einen Punkt mit ihm,
      * dann berühren sich die Linien nur, und ein strenges Kreuzen gäbe es nie. Wer
      * umträgt, kommt dem Wehr nahe, ohne hindurchzufahren; deshalb zählen nur wenige
      * Meter als Berührung.
@@ -1535,7 +1522,7 @@ object WaterRouter {
     private const val TOR_AN_KAMMER_M = 60.0
 
     /**
-     * So nah an der Linie einer anderen Kammer ist es **dieselbe**: dieselbe Kammer
+     * So nah an der Linie einer anderen Kammer ist es dieselbe: dieselbe Kammer
      * einmal als Linie mit `lock=yes` und einmal als Fläche mit `lock_basin`. Die
      * Nachbarkammer einer Doppelschleuse liegt 30 m und mehr daneben.
      */
@@ -1544,19 +1531,18 @@ object WaterRouter {
     /** So dicht beieinander ist es dieselbe Stelle am Ufer. */
     private const val UFER_DOPPELT_M = 30.0
 
-    /** Tore ohne Kammer bis zu diesem Abstand gehören zu **einer** Schleuse. */
+    /** Tore ohne Kammer bis zu diesem Abstand gehören zu einer Schleuse. */
     private const val TORE_EINE_SCHLEUSE_M = 350.0
 
     /**
-     * Aus Kammern und Toren wird je **Kammer** ein Symbol, in ihrer Mitte.
+     * Aus Kammern und Toren wird je Kammer ein Symbol, in ihrer Mitte.
      *
      * In OSM besteht eine Schleuse aus einer Kammer (`lock=yes`, oft auch
      * `seamark:type=lock_basin`) mit Name, Zeiten, Telefon und Maßen, und aus je einem Tor
-     * an beiden Enden. Die Tore wissen nichts, auch wenn sie, wie an der Schleuse Hilter,
-     * den Namen tragen. Vorher reichte ein Name, damit ein Tor als „hat Auskunft" galt und
-     * gegen die Kammer gewann; die Kammer mit Zeiten und Telefon flog dann heraus.
+     * an beiden Enden. Die Tore wissen nichts, auch wenn sie, wie an der Schleuse Hilter, den
+     * Namen tragen. Ein Name allein zählt deshalb nicht als Auskunft.
      *
-     * Doppelschleusen wie Hüntel bleiben **zwei** Symbole: Jede Kammer hat eigene Maße,
+     * Doppelschleusen wie Hüntel bleiben zwei Symbole: Jede Kammer hat eigene Maße,
      * und das Symbol der befahrenen soll auf der Route liegen, nicht zwischen beiden.
      *
      * 1. Ein Tor, das an einer Kammer liegt, gehört zu ihr und verschwindet.
@@ -1599,7 +1585,7 @@ object WaterRouter {
     private val Obstacle.istRing: Boolean
         get() = line.size >= 4 && line.first() == line.last()
 
-    /** Fasst zusammen, was beieinander liegt — auch über Zwischenglieder hinweg. */
+    /** Fasst zusammen, was beieinander liegt, auch über Zwischenglieder hinweg. */
     private fun gruppieren(
         alle: List<Obstacle>,
         gehoertZusammen: (Obstacle, Obstacle) -> Boolean,
@@ -1652,7 +1638,7 @@ object WaterRouter {
     /**
      * Punkte, die teuer sind: Wehre und Dämme, ebenso ein Einfahrtsverbot. Getrennt wird
      * an ihnen nicht mehr, sie kosten einen Aufschlag, damit jede Schleuse, jeder Umweg
-     * und jede Umtragung gewinnt. Schleusentore gehören **nicht** dazu — durch eine
+     * und jede Umtragung gewinnt. Schleusentore gehören nicht dazu, durch eine
      * Schleuse kommt man, sie kostet nur Zeit.
      */
     private fun barrierNodes(elements: JSONArray?): Set<Node> = runCatching {
@@ -1664,9 +1650,9 @@ object WaterRouter {
                 tags.optString("seamark:notice:category") == "no_entry" ||
                 tags.optString("seamark:notice:function") == "prohibition"
             if (!blocking) return@mapNotNull null
-            // **Alle** Punkte, nicht nur die Mitte. Ein Wehr ist quer über den Fluss
+            // Alle Punkte, nicht nur die Mitte. Ein Wehr ist quer über den Fluss
             // gezeichnet; gesperrt ist es dort, wo es den Fluss kreuzt, und das ist
-            // irgendeiner seiner Punkte — bei zwei Punkten nie der mittlere.
+            // irgendeiner seiner Punkte, bei zwei Punkten nie der mittlere.
             when {
                 el.has("lat") -> listOf(Node.of(el.getDouble("lat"), el.getDouble("lon")))
                 else -> el.optJSONArray("geometry")?.let { geom ->
@@ -1680,21 +1666,21 @@ object WaterRouter {
     }.getOrDefault(emptySet())
 
     /**
-     * Aufschlag auf Abschnitte mit allgemeinem Bootsverbot — **nur beim Vergleichen**.
+     * Aufschlag auf Abschnitte mit allgemeinem Bootsverbot, nur beim Vergleichen.
      *
      * Ein solcher Abschnitt ist fürs Kanu befahrbar, aber er soll nicht gewählt werden,
      * wenn es eine freie Möglichkeit gibt. Der Wegsuche sind Meter sonst gleich viel wert:
      * Bei Wettin an der Saale nahm sie den Kraftwerksgraben (`boat=no`, 1598 m) statt des
      * Schleusenarms, weil der 27 m länger war. Zählt der Graben dreifach, gewinnt der
-     * Schleusenarm — und die Fahrt ist tatsächlich nur 30 m länger.
+     * Schleusenarm, und die Fahrt ist tatsächlich nur 30 m länger.
      *
      * Der Faktor beantwortet die Frage „wie weit darf der Umweg sein, damit er sich
      * lohnt": bis zum Dreifachen. Genug Luft für eine Schleuse, die einen Bogen macht,
      * ohne dass jemand zehn Kilometer paddelt, um 500 m Verbot auszuweichen.
      *
-     * **Er verbietet nichts.** Gibt es nur den gesperrten Weg — bei Zeutsch sind es 44 km
-     * am Stück —, wird er genommen. Und er verfälscht keine Anzeige: Länge, Verbrauch und
-     * die roten Abschnitte werden hinterher aus den echten Koordinaten gerechnet.
+     * Er verbietet nichts. Gibt es nur den gesperrten Weg (bei Zeutsch 44 km am Stück), wird er
+     * genommen. Und er verfälscht keine Anzeige: Länge, Verbrauch und die roten Abschnitte
+     * werden hinterher aus den echten Koordinaten gerechnet.
      */
     private const val RESTRICTED_COST = 3.0
 
@@ -1702,7 +1688,7 @@ object WaterRouter {
      * Das Wegenetz, und welche seiner Kanten über Land führen.
      *
      * Umtragen ist keine Fahrt: Es gehört in die Wegsuche, damit ein Kanu am Wehr
-     * weiterkommt, muss aber unterscheidbar bleiben — auf der Karte, in der Länge und in
+     * weiterkommt, muss aber unterscheidbar bleiben, auf der Karte, in der Länge und in
      * dem, was unten im Kasten steht.
      */
     private class Graph(
@@ -1712,7 +1698,7 @@ object WaterRouter {
 
     /**
      * Was das Tragen kostet. Nicht das Verbot, sondern die Mühe: Ein Umtrageweg wird nur
-     * genommen, wenn der Umweg über Wasser mehr als das Achtfache kostet — meistens also
+     * genommen, wenn der Umweg über Wasser mehr als das Achtfache kostet, meistens also
      * dann, wenn es über Wasser gar nicht weitergeht.
      */
     /**
@@ -1725,7 +1711,7 @@ object WaterRouter {
     private const val UMTRAGE_KOSTEN = 8.0
 
     /**
-     * Was eine **erfundene** Verbindung kostet: der Anschluss ans Ufer, die Linie von
+     * Was eine erfundene Verbindung kostet: der Anschluss ans Ufer, die Linie von
      * Anleger zu Anleger, der Lückenschluss. Teurer als ein eingetragener Umtrageweg,
      * damit ein vorhandener Pfad benutzt wird und nicht quer daran vorbei abgekürzt.
      */
@@ -1749,7 +1735,7 @@ object WaterRouter {
                     ?: listOf(Node.of(o.lat, o.lon))
             }
 
-    /** Die Wehre und Dämme als Linien — was eine erfundene Verbindung nicht queren darf. */
+    /** Die Wehre und Dämme als Linien, was eine erfundene Verbindung nicht queren darf. */
     private fun sperrlinien(obstacles: List<Obstacle>): List<List<Node>> =
         obstacles.filter { it.kind == ObstacleKind.WEIR || it.kind == ObstacleKind.DAM }
             .map { o -> o.line.map { Node.of(it.lat, it.lon) } }
@@ -1770,12 +1756,12 @@ object WaterRouter {
     ): Graph {
         val g = HashMap<Node, MutableList<Pair<Node, Double>>>()
         val kraftPunkte = if (kraftwerke.isEmpty()) null else raster(kraftwerke.flatten())
-        // Die Wehre als Linien. **Ein Wehr teilt oft keinen Punkt mit dem Fluss.** Am
+        // Die Wehre als Linien. Ein Wehr teilt oft keinen Punkt mit dem Fluss. Am
         // Burgauer Wehr in Jena kreuzt es ihn nur geometrisch, und über die Punkte
         // gesperrt war dort gar nichts: Die Strecke fuhr mitten hindurch, und die
         // Umtragung daneben blieb ungenutzt.
         val wehrLinien = if (sperrwege.isEmpty()) null else segmentRaster(sperrwege, emptySet())
-        // **Wo überhaupt etwas zu prüfen ist.** Die genaue Prüfung auf Wehr und Turbine
+        // Wo überhaupt etwas zu prüfen ist. Die genaue Prüfung auf Wehr und Turbine
         // kostet gut fünfzig Nachschlagen je Kante, und von über einer halben Million
         // Kanten liegt kaum eine in der Nähe von beidem. Vorab werden die Zellen um jedes
         // Wehr und jedes Kraftwerk markiert; anderswo entfällt die Prüfung ganz.
@@ -1783,15 +1769,14 @@ object WaterRouter {
         val kraftUmrisse =
             if (kraftwerke.isEmpty()) null else segmentRaster(kraftwerke.filter { it.size >= 2 }, emptySet())
         /**
-         * Was ein Stück Wasser kostet — **an einer Stelle** gerechnet, damit kein
-         * zweiter Weg daran vorbeiführt. Beim Anschluss einer Umtragung wird ein Stück
-         * geteilt; die Hälften wurden vorher ohne Aufschlag eingesetzt, und schon lief
-         * ein billiger Nebenweg um Wehr und Turbine herum.
+         * Was ein Stück Wasser kostet, an einer Stelle gerechnet, damit kein
+         * zweiter Weg daran vorbeiführt. Beim Anschluss einer Umtragung wird ein Stück geteilt;
+         * auch die Hälften brauchen den Aufschlag, sonst läuft ein billiger Nebenweg um Wehr
+         * und Turbine herum.
          *
-         * Ein Wehr sperrt nicht, es kostet: Sonst blieb die Wegsuche davor stehen und
-         * meldete „kein durchgängiger Wasserweg", wofür auf hunderten Kilometern ein
-         * einziges falsch erfasstes Wehr reichte. Eine Wasserkraftanlage kostet das
-         * Zehnfache — über ein Wehr kommt man notfalls, durch eine Turbine niemand.
+         * Ein Wehr sperrt nicht, es kostet: Sonst reichte auf hunderten Kilometern ein einziges
+         * falsch erfasstes Wehr, und es gäbe keine Route. Eine Wasserkraftanlage kostet das
+         * Zehnfache, über ein Wehr kommt man notfalls, durch eine Turbine niemand.
          */
         fun wasserkosten(a: Node, b: Node): Double {
             val laenge = distanceM(a.toLatLon(), b.toLatLon())
@@ -1799,7 +1784,7 @@ object WaterRouter {
             if (a in eingeschraenkt && b in eingeschraenkt) d *= RESTRICTED_COST
             if (kanalFaktor != 1.0 && Kante(a, b) in kanal) d *= kanalFaktor
             if (Kante(a, b) in werkkanal) d *= WERKKANAL_KOSTEN
-            // **Ohne Rand.** Ein Wehr trifft den Fluss oft genau in einem seiner Punkte;
+            // Ohne Rand. Ein Wehr trifft den Fluss oft genau in einem seiner Punkte;
             // am Burgauer Wehr liegt der Schnitt 30 cm hinter dem Kantenanfang. Die
             // Toleranz, die einen Anschluss an seinem Ende erlaubt, verschluckte das.
             // Lange Kanten werden immer genau geprüft: Sie könnten eine markierte Zelle
@@ -1835,19 +1820,19 @@ object WaterRouter {
             kanten.add(Kante(a, b))
             kanten.add(Kante(b, a))
         }
-        // Das Wasser **vor** den Umtragewegen: Sonst hinge der Anschluss an ihnen selbst.
+        // Das Wasser vor den Umtragewegen: Sonst hinge der Anschluss an ihnen selbst.
         // Geprüft wird auch nur gegen das Wasser, nicht gegen das Wehr: An Reschwitz und
         // Fischersdorf liegen Aus- und Einstieg am selben Ufer, und jede Verbindung
         // dorthin streift das Wehr an seinem Ende, genau dort, wo man vorbeiträgt.
         val wasser = wasserRaster ?: segmentRaster(ways, emptySet())
-        // **Eingetragen vor erfunden.** Die Linie von Anleger zu Anleger kostete wie ein
+        // Eingetragen vor erfunden. Die Linie von Anleger zu Anleger kostete wie ein
         // eingetragener Umtrageweg, war aber gerade und damit kürzer. Am Burgauer Wehr
         // gewann sie so gegen 259 m gepflegten Pfad und lief dabei über das Wehr.
         val alle = umtrage.map { it to UMTRAGE_KOSTEN } + bruecken.map { it to ERFUNDEN_KOSTEN }
         for ((weg, faktor) in alle) {
             for ((a, b) in weg.zipWithNext()) verbinde(a, b, faktor)
             for (ende in listOf(weg.first(), weg.last())) {
-                // Angeschlossen wird an den nächsten Punkt **auf der Linie**, nicht an den
+                // Angeschlossen wird an den nächsten Punkt auf der Linie, nicht an den
                 // nächsten eingetragenen Punkt, und an jedes Gewässer in Reichweite. Am
                 // Wehr Kahla liegt der Ausstieg 34 m von der Saale oberhalb, aber 60 m
                 // von ihrem nächsten Punkt: Über Punkte hingen beide Enden unterhalb des
@@ -1855,7 +1840,7 @@ object WaterRouter {
                 for ((a, b) in segmenteNah(wasser, ende, UMTRAGE_ANSCHLUSS_M)) {
                     // Ein Stück zwischen zwei Sperrpunkten führt nirgendwohin.
                     if (a in barriers && b in barriers) continue
-                    // **Nicht auf die Sperre selbst.** Oberhalb des Wehrs Kahla beginnt
+                    // Nicht auf die Sperre selbst. Oberhalb des Wehrs Kahla beginnt
                     // die Saale genau im gesperrten Punkt; der nächste Punkt der Linie
                     // ist er selbst, und der Anschluss fiel jedes Mal weg. Ein Stück
                     // dahinter liegt das Wasser, in das man das Boot wieder setzt.
@@ -1870,16 +1855,16 @@ object WaterRouter {
                     )
                     if (auf in barriers) continue
                     // Der Anschluss darf das Wasser nur an seinem Ende berühren. Quert er
-                    // es, liefe die Umtragung quer über den Fluss — genau das sah auf der
+                    // es, liefe die Umtragung quer über den Fluss, genau das sah auf der
                     // Karte bei Kahla aus wie ein Sprung über das Wehr.
                     if (kreuztWasser(wasser, ende, auf)) continue
-                    // **Ein Anleger wird nicht über das Wehr angeschlossen**, auch nicht knapp
+                    // Ein Anleger wird nicht über das Wehr angeschlossen, auch nicht knapp
                     // um sein Ende herum. Bei Dorndorf liegt der Ausstieg 30 m vom Wasser
                     // unterhalb; der Anschluss dorthin lief 1,4 m am Wehr vorbei, ließ den
                     // Einstieg aus, und die Route meldete das Wehr. Nur für die Linien von Anleger zu
                     // Anleger: Ein eingetragener Pfad endet, wo er endet.
                     if (faktor == ERFUNDEN_KOSTEN && wehrLinien != null && amWehr(wehrLinien, ende, auf)) continue
-                    // **Über die Sperre führt nichts.** Das Stück Saale oberhalb des Wehrs
+                    // Über die Sperre führt nichts. Das Stück Saale oberhalb des Wehrs
                     // Kahla hängt am gesperrten Punkt; angeschlossen wird es trotzdem,
                     // aber nur an seinem freien Ende. Sonst wäre der Anschluss zugleich
                     // ein Weg durch das Wehr.
@@ -1893,7 +1878,7 @@ object WaterRouter {
                 }
             }
         }
-        // **Bruchstücke zusammenhalten.** In Bad Kösen liegt der Umtrageweg in zwei
+        // Bruchstücke zusammenhalten. In Bad Kösen liegt der Umtrageweg in zwei
         // Teilen, dazwischen 38 m gewöhnlicher Fußweg, den wir nicht laden. Ohne diesen
         // Lückenschluss endet die Umtragung im Nichts.
         val enden = (umtrage + bruecken).flatMap { listOf(it.first() to it, it.last() to it) }
@@ -1940,7 +1925,7 @@ object WaterRouter {
         bis: Node,
         rand: Double = ENDEN_RAND_M,
     ): Boolean {
-        // **Ohne die letzten zwei Meter an beiden Enden.** Ein Anschluss endet auf dem
+        // Ohne die letzten zwei Meter an beiden Enden. Ein Anschluss endet auf dem
         // Fluss, oft mitten auf einem Stück und nicht auf einem seiner Punkte. Ohne diese
         // Verkürzung galt genau das als Queren, und der Ausstieg am Wehr Fischersdorf
         // bekam keine Verbindung zum Wasser oberhalb.
@@ -1978,7 +1963,7 @@ object WaterRouter {
         return Node.of(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)
     }
 
-    /** Ob sich zwei Strecken kreuzen — Berührungen an den Enden zählen nicht. */
+    /** Ob sich zwei Strecken kreuzen, Berührungen an den Enden zählen nicht. */
     private fun schneidet(a: Node, b: Node, c: Node, d: Node): Boolean {
         fun seite(p: Node, q: Node, r: Node): Double {
             val x1 = (q.lon - p.lon).toDouble()
@@ -2000,7 +1985,7 @@ object WaterRouter {
     /**
      * Was eine Wasserkraftanlage kostet: das Zehnfache eines Wehrs. Über ein Wehr kommt
      * man notfalls, durch eine Turbine niemand. Der Kanal durch die Anlage führt oft am
-     * Wehr vorbei und war damit der kürzere Weg — genau das soll er nie sein.
+     * Wehr vorbei und war damit der kürzere Weg, genau das soll er nie sein.
      */
     private const val KRAFTWERK_AUFSCHLAG_M = 1_000_000.0
 
@@ -2052,7 +2037,7 @@ object WaterRouter {
 
     /**
      * Die Kanten der Kanäle, die an einer Wasserkraftanlage vorbeiführen, und zwar der
-     * **ganzen** Wege. Der Kanal bei Dorndorf ist 360 m lang und kommt der Anlage erst an
+     * ganzen Wege. Der Kanal bei Dorndorf ist 360 m lang und kommt der Anlage erst an
      * seinem Ende nahe; nur dieses Ende zu verteuern ließe ihn bis dorthin billig.
      * Schleusenkanäle zählen nicht, sie stehen gar nicht erst in [kanalWege].
      */
@@ -2076,7 +2061,7 @@ object WaterRouter {
     /**
      * Ob dieses Stück Wasser durch eine Wasserkraftanlage läuft.
      *
-     * Am Saale-Wehr Uhlstädt führt ein Kanal am Wehr vorbei, mitten durch die Turbinen —
+     * Am Saale-Wehr Uhlstädt führt ein Kanal am Wehr vorbei, mitten durch die Turbinen,
      * für die Wegsuche der bequemste Weg, in Wirklichkeit keiner. In OSM steht die Anlage
      * als Knoten daneben oder als Gebäude, durch das der Kanal läuft.
      */
@@ -2113,7 +2098,7 @@ object WaterRouter {
         val r = HashMap<Long, MutableList<Pair<Node, Node>>>()
         for (way in ways) {
             for ((a, b) in way.zipWithNext()) {
-                // Ein Stück, dessen **beide** Enden gesperrt sind, führt nirgendwohin.
+                // Ein Stück, dessen beide Enden gesperrt sind, führt nirgendwohin.
                 if (a == b || (a in barriers && b in barriers)) continue
                 val cells = setOf(
                     zelle(a.lat / RASTER, a.lon / RASTER),
@@ -2161,7 +2146,7 @@ object WaterRouter {
 
     /**
      * Der Punkt auf dem Stück [a]–[b], der [p] am nächsten liegt, begrenzt auf den
-     * Abschnitt zwischen [tMin] und [tMax] — damit er nicht auf einer Sperre landet.
+     * Abschnitt zwischen [tMin] und [tMax], damit er nicht auf einer Sperre landet.
      */
     private fun aufSegment(p: Node, a: Node, b: Node, tMin: Double = 0.0, tMax: Double = 1.0): Node {
         val mProLat = 111_320.0
@@ -2247,7 +2232,7 @@ object WaterRouter {
     }
 
     /**
-     * So nah am Ziel darf ein Punkt liegen, damit unter mehreren der **günstigste**
+     * So nah am Ziel darf ein Punkt liegen, damit unter mehreren der günstigste
      * gewählt wird statt des nächsten. Weiter draußen zählt wieder allein die Nähe: Wer
      * ein Ziel mitten im Feld setzt, will dorthin, so nah es eben geht.
      */
@@ -2259,11 +2244,9 @@ object WaterRouter {
     /**
      * Der günstigste Weg von [start] zu einem Punkt, der nahe genug an [ziel] liegt.
      *
-     * Das Ziel an den **nächstgelegenen** Punkt zu hängen war falsch, seit ein Wehr die
-     * Wegsuche nicht mehr trennt: Liegt am anderen Ufer ein Punkt fünfzehn Meter näher,
-     * fuhr die Strecke durch das Wehr hindurch, um ihn zu erreichen. Jetzt zählt, was der
-     * Weg dorthin kostet, plus das Stück Luftlinie am Ende — und der Ausstieg diesseits
-     * des Wehrs gewinnt.
+     * Der nächstgelegene Punkt ist nicht immer der richtige: Liegt am anderen Ufer einer
+     * fünfzehn Meter näher, führe die Strecke dafür durch das Wehr. Deshalb zählt, was der Weg
+     * dorthin kostet, plus das Stück Luftlinie am Ende.
      */
     private fun besterWeg(
         graph: Map<Node, List<Pair<Node, Double>>>,

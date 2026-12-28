@@ -159,23 +159,21 @@ private fun BoatSpeedyApp(
                 )
             }
 
-            // Genau und grob **zusammen**, wie Android es seit Version 12 verlangt.
+            // Genau und grob zusammen, wie Android es seit Version 12 verlangt.
             // Gebraucht wird der genaue; der grobe allein heißt „Ungefähr" gewählt.
             val permissionLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestMultiplePermissions(),
             ) { result -> hasPermission = result[Manifest.permission.ACCESS_FINE_LOCATION] == true }
 
-            // **Die Sperre steht vor dem Tacho, nicht vor der App.**
+            // Die Sperre steht vor dem Tacho, nicht vor der App.
             //
-            // Vorher brach der Aufbau hier ab, und ohne Standortfreigabe war nichts
-            // erreichbar: auch nicht die aufgezeichneten Fahrten, der GPX-Import oder die
-            // Batterie, die alle kein GPS brauchen. Auf dem Bildschirm stand ein einziger
-            // Knopf. Jetzt läuft das Menü, und nur der Tacho selbst bleibt gesperrt.
+            // Fahrten, GPX-Import und Batterie brauchen kein GPS und bleiben ohne
+            // Standortfreigabe erreichbar.
             val grobErlaubt = ContextCompat.checkSelfPermission(
                 context, Manifest.permission.ACCESS_COARSE_LOCATION,
             ) == PackageManager.PERMISSION_GRANTED
 
-            // GPS nur im Vordergrund messen – an den Lifecycle koppeln.
+            // GPS nur im Vordergrund messen, an den Lifecycle koppeln.
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner, hasPermission) {
                 val observer = LifecycleEventObserver { _, event ->
@@ -196,12 +194,12 @@ private fun BoatSpeedyApp(
             // Notification-Berechtigung (Android 13+) für die Fahrt-Benachrichtigung.
             val notifLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission(),
-            ) { /* Ergebnis ist unkritisch – der Dienst läuft auch ohne sichtbare Notification. */ }
-            // **Erst beim Start einer Fahrt fragen, nicht beim Start der App.**
+            ) { /* Ergebnis ist unkritisch, der Dienst läuft auch ohne sichtbare Notification. */ }
+            // Erst beim Start einer Fahrt fragen, nicht beim Start der App.
             //
             // Die Meldung gehört zur laufenden Fahrt; wer nur den Tacho ansieht, braucht
             // sie nicht. Der Vordergrunddienst läuft auch ohne sie, die Aufzeichnung ist
-            // also nicht in Gefahr — es fehlt dann nur die Anzeige im Schirmrand.
+            // also nicht in Gefahr, es fehlt dann nur die Anzeige im Schirmrand.
             fun fragNachMeldungen() {
                 if (ContextCompat.checkSelfPermission(
                         context, Manifest.permission.POST_NOTIFICATIONS,
@@ -254,7 +252,7 @@ private fun BoatSpeedyApp(
 
             // Bluetooth-Berechtigungen für die Batterie-Verbindung.
             // Das Ziel räumt sich beim Ankommen selbst ab. Die Meldung dazu gehört hierher
-            // und nicht in einen einzelnen Bildschirm – ankommen kann man auch, während
+            // und nicht in einen einzelnen Bildschirm, ankommen kann man auch, während
             // das Dashboard offen ist.
             val arrived by de.kewl.boatspeedy.nav.NavRepository.arrived.collectAsStateWithLifecycle()
             val arrivedText = stringResource(R.string.nav_arrived)
@@ -284,7 +282,7 @@ private fun BoatSpeedyApp(
                 }
             }
 
-            // Aktive gespeicherte Akkus beim ersten Start automatisch verbinden –
+            // Aktive gespeicherte Akkus beim ersten Start automatisch verbinden,
             // nur wenn die Bluetooth-Berechtigung bereits erteilt ist (kein Prompt).
             var autoConnected by rememberSaveable { mutableStateOf(false) }
             LaunchedEffect(settings.batteries) {
@@ -316,7 +314,7 @@ private fun BoatSpeedyApp(
 
             ModalNavigationDrawer(
                 drawerState = drawerState,
-                // Nur Wisch-zum-Schließen erlauben, nicht zum Öffnen – sonst beißt sich
+                // Nur Wisch-zum-Schließen erlauben, nicht zum Öffnen, sonst beißt sich
                 // die Randwischgeste mit dem horizontalen Schwenken der Karte. Öffnen
                 // geht über das Menü-Symbol.
                 gesturesEnabled = drawerState.isOpen,
@@ -374,6 +372,7 @@ private fun BoatSpeedyApp(
                         onShowTripTile = vm::setShowTripTile,
                         onResetLayout = { vm.resetDashboardLayout() },
                         onShowSatDetails = vm::setShowSatDetails,
+                        onShowCourseTile = vm::setShowCourseTile,
                         onBack = { screen = Screen.SETTINGS },
                     )
 

@@ -14,7 +14,6 @@ import de.kewl.boatspeedy.R
 import de.kewl.boatspeedy.trip.SavedTrip
 import de.kewl.boatspeedy.trip.TrackPoint
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -24,8 +23,8 @@ import org.osmdroid.views.overlay.Polyline
 import java.io.File
 
 /**
- * Karte eines gespeicherten Tracks: Linie, dezente Richtungspfeile und – wenn
- * [bubbleText] gesetzt ist – eine **Sprechblase direkt am angetippten Punkt** mit den
+ * Karte eines gespeicherten Tracks: Linie, dezente Richtungspfeile und, wenn
+ * [bubbleText] gesetzt ist, eine Sprechblase direkt am angetippten Punkt mit den
  * dort formatierten Track-Daten.
  */
 @Composable
@@ -47,7 +46,6 @@ fun TrackMap(
             osmdroidTileCache = File(osmdroidBasePath, "tiles")
         }
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(interactive)
             setTilesScaledToDpi(true)
             setZoomRounding(true)
@@ -57,6 +55,7 @@ fun TrackMap(
             )
         }
     }
+    Kartenfarben(mapView)
     // Wiederverwendeter Marker + Sprechblase am angetippten Punkt.
     val bubbleMarker = remember(mapView) {
         Marker(mapView).apply {
@@ -88,7 +87,7 @@ fun TrackMap(
                 outlinePaint.color = color
                 outlinePaint.strokeWidth = strokeWidth
                 // Durchgehende, glatte Linie: runde Verbindungen/Enden + Kantenglättung.
-                // Verschiebt keinen Punkt – schließt nur die optischen Mikro-Lücken.
+                // Verschiebt keinen Punkt, schließt nur die optischen Mikro-Lücken.
                 outlinePaint.isAntiAlias = true
                 outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                 outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND

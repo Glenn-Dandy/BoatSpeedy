@@ -1,0 +1,5 @@
+1.6.1
+* Map in its own colors: strong blue water, and a dark map in the dark theme
+* New tile "Course & position" with COG and decimal minutes, off by default
+* Location from GPS only
+* GPX import: no more crash on broken files

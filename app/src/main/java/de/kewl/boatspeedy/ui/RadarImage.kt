@@ -20,16 +20,16 @@ import kotlin.math.ln
 import kotlin.math.tan
 
 /**
- * Zeichnet **ein** Radarbild für einen festen Ausschnitt, statt es aus Kacheln
+ * Zeichnet ein Radarbild für einen festen Ausschnitt, statt es aus Kacheln
  * zusammenzusetzen.
  *
  * Hintergrund: eine WMS-Anfrage an den DWD kostet 2–4 s, und zwar fast unabhängig von
- * der angeforderten Fläche — eine Kachel 256×256 dauert so lange wie ein Bild über
+ * der angeforderten Fläche, eine Kachel 256×256 dauert so lange wie ein Bild über
  * zwanzig Kachelflächen. Über Kacheln geladen braucht ein einzelner Frame darum rund
  * zwanzig Anfragen, alle 21 Frames über 400; die Warteschlange lief über, Anfragen
  * wurden verworfen und der sichtbare Frame blieb minutenlang leer.
  *
- * Web-Mercator ist in der Projektion linear, die Karte wird nicht gedreht — deshalb
+ * Web-Mercator ist in der Projektion linear, die Karte wird nicht gedreht, deshalb
  * genügt es, die beiden Eckpunkte auf den Bildschirm zu rechnen und das Bild in das
  * entstehende Rechteck zu zeichnen.
  *
@@ -38,7 +38,7 @@ import kotlin.math.tan
 class RadarImageOverlay(alpha: Int = 255) : Overlay() {
 
     private val paint = Paint().apply {
-        // Interpoliert wird beim Aufbereiten (renderRadarWindow) – dort die Messwerte,
+        // Interpoliert wird beim Aufbereiten (renderRadarWindow), dort die Messwerte,
         // nicht die Farben. Was hier noch skaliert wird, sind bereits Zwischenwerte;
         // die Filterung macht daraus weiche Ränder statt Treppen.
         isFilterBitmap = true
@@ -51,7 +51,7 @@ class RadarImageOverlay(alpha: Int = 255) : Overlay() {
 
     /**
      * Das aktuell gezeigte Bild samt der Fläche, die es abdeckt. Beides gehört zusammen
-     * und wird nur gemeinsam gesetzt — ein Bild auf einer anderen Fläche sitzt falsch auf
+     * und wird nur gemeinsam gesetzt, ein Bild auf einer anderen Fläche sitzt falsch auf
      * der Karte und wandert beim Schwenken sichtbar mit dem Finger statt mit dem Boden.
      */
     var image: Bitmap? = null
@@ -78,7 +78,7 @@ class RadarImageOverlay(alpha: Int = 255) : Overlay() {
 
 /**
  * Deckkraft des Regens über der Karte. Ganz deckend verschwanden Orte, Straßen und Flüsse
- * unter der Farbe, und auf dem Wasser ist genau das die Frage: regnet es **hier**? Bei drei
+ * unter der Farbe, und auf dem Wasser ist genau das die Frage: regnet es hier? Bei drei
  * Vierteln bleiben sie lesbar, und die Farbstufen sind noch klar zu unterscheiden.
  */
 const val RADAR_ALPHA = 190
@@ -97,7 +97,7 @@ fun BoundingBox.toMercator(): MercatorBox {
     return MercatorBox(x(lonWest), y(latSouth), x(lonEast), y(latNorth))
 }
 
-/** Umgekehrt – für das Overlay, das in Grad rechnet. */
+/** Umgekehrt, für das Overlay, das in Grad rechnet. */
 fun MercatorBox.toBoundingBox(): BoundingBox {
     fun lon(x: Double) = x / MERCATOR_ORIGIN * 180.0
     fun lat(y: Double): Double {
@@ -122,7 +122,7 @@ fun MercatorBox.expand(factor: Double): MercatorBox {
 /**
  * Beschneidet den Ausschnitt auf die Welt. Beim starken Herauszoomen wächst der Rand aus
  * [expand] über die Ränder von Web-Mercator hinaus; der WMS bekommt dann ein Rechteck,
- * das es nicht gibt, und liefert ein Bild, das nicht mehr zur Fläche passt — das Overlay
+ * das es nicht gibt, und liefert ein Bild, das nicht mehr zur Fläche passt, das Overlay
  * saß verzerrt auf der Karte.
  */
 fun MercatorBox.clampToWorld(): MercatorBox = MercatorBox(
@@ -136,16 +136,13 @@ val MercatorBox.width: Double get() = maxX - minX
 val MercatorBox.height: Double get() = maxY - minY
 
 /**
- * Das Gebiet, für das der DWD Radardaten liefert — etwa Deutschland mit Rand. **Fest**,
- * und das ist der Kern der Sache: solange die Bilder immer für dieselbe Fläche geholt
- * werden, ändert Zoomen und Schwenken nichts am Abruf. Vorher hing die Fläche am
- * sichtbaren Ausschnitt, jede Zoomstufe warf alle Frames weg und lud sie neu — deshalb
- * stand nach jedem Zoom sekundenlang das alte, hochgezogene Übersichtsbild auf der Karte.
+ * Das Gebiet, für das der DWD Radardaten liefert, etwa Deutschland mit Rand. Fest, damit Zoomen
+ * und Schwenken nichts am Abruf ändert und keine Frames neu geladen werden.
  */
 val RADAR_AREA_GER = MercatorBox(500_000.0, 5_850_000.0, 1_750_000.0, 7_450_000.0)
 
 /**
- * Bildgröße für den Abruf des festen Gebiets: **ein Bildpunkt je Kilometer**, also genau
+ * Bildgröße für den Abruf des festen Gebiets: ein Bildpunkt je Kilometer, also genau
  * die Auflösung der Messdaten. Gemessen: 87 kB und 0,7 s je Frame.
  */
 const val RADAR_AREA_W = 790
@@ -168,7 +165,7 @@ private const val DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms"
 /**
  * Holt ein Radarbild als PNG-Bytes, oder `null`.
  *
- * [refIso] hält den **Vorhersagelauf** fest. Ohne ihn nimmt der DWD für jede Zeit den
+ * [refIso] hält den Vorhersagelauf fest. Ohne ihn nimmt der DWD für jede Zeit den
  * jeweils neuesten Lauf; kam während des Ladens ein neuer heraus, stammten die Frames einer
  * Schleife aus zwei Läufen, und der Regen sprang beim Abspielen. Der Parameter heißt beim
  * GeoServer `DIM_REFERENCE_TIME`: Eigene Dimensionen tragen dort ein `DIM_` davor, ein
@@ -193,7 +190,7 @@ fun fetchRadarPng(
     try {
         val code = c.responseCode
         // Bei einer Zeit außerhalb des verfügbaren Bereichs antwortet der DWD mit
-        // einer XML-Fehlermeldung statt mit einem Bild – die wollen wir nicht malen.
+        // einer XML-Fehlermeldung statt mit einem Bild, die wollen wir nicht malen.
         if (code != 200 || c.contentType?.contains("image") != true) {
             (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes() }
             return@runCatching null
@@ -282,10 +279,9 @@ private val RADAR_RAMP = intArrayOf(
 )
 
 /**
- * Ein Radarbild als **Stufen** statt als Farben: 0 = kein Regen, 1..15 = die Stufen der
- * Leiter. So wird jedes Bild nur einmal entschlüsselt. Vorher geschah das bei jedem
- * Schwenk für alle Frames aufs Neue, mit dem Abgleich von achthunderttausend Bildpunkten
- * gegen die Farbleiter.
+ * Ein Radarbild als Stufen statt als Farben: 0 = kein Regen, 1..15 = die Stufen der
+ * Leiter. So wird jedes Bild nur einmal entschlüsselt; der Abgleich mit der Farbleiter kostet
+ * je Bild achthunderttausend Bildpunkte.
  */
 class RadarGrid(val width: Int, val height: Int, val classes: ByteArray)
 
@@ -323,7 +319,7 @@ fun radarColor(cls: Int): Int =
 
 /**
  * Kante des dargestellten Ausschnitts. Das Ergebnis wird beim Zeichnen noch auf die
- * Bildschirmgröße gezogen — mit Filterung, was die Farbgrenzen weich macht statt
+ * Bildschirmgröße gezogen, mit Filterung, was die Farbgrenzen weich macht statt
  * treppig. Genau so sehen die Bilder der Wetter-Apps aus: weiche Umrisse, harte Stufen.
  */
 const val RADAR_RENDER_EDGE = 768
@@ -335,9 +331,8 @@ const val RADAR_RENDER_EDGE = 768
 private const val MAX_ZOOM_FACTOR = 16.0
 
 /**
- * Vergrößerungsfaktor für ein Fenster von [longestSpan] Rasterzellen. Ausgelagert, weil
- * genau hier der Fehler saß: vorher `640 / breite` als **ganzzahlige** Division, die ab
- * etwa 180 km Blickbreite 1 ergab — die Glättung lief dann, tat aber nichts.
+ * Vergrößerungsfaktor für ein Fenster von [longestSpan] Rasterzellen. Als Kommazahl gerechnet:
+ * Ganzzahlig käme ab etwa 180 km Blickbreite 1 heraus, und die Glättung täte nichts.
  */
 fun radarZoomFactor(longestSpan: Double, maxEdge: Int = RADAR_RENDER_EDGE): Double =
     if (longestSpan <= 0.0) 0.0 else (maxEdge / longestSpan).coerceAtMost(MAX_ZOOM_FACTOR)
@@ -359,12 +354,12 @@ private fun catmullRom(t: Float, into: FloatArray, at: Int) {
  * Die Stufen für ein Fenster des Rasters, vergrößert um [factor]. Das Fenster beginnt bei
  * den Rasterkoordinaten [fx0]/[fy0] und ist [ow]×[oh] Bildpunkte groß.
  *
- * Interpoliert werden die **Messwerte**, die Einfärbung bleibt in ihren fünfzehn Stufen:
+ * Interpoliert werden die Messwerte, die Einfärbung bleibt in ihren fünfzehn Stufen:
  * weiche Umrisse, harte Grenzen. Bilinear ergab dabei Rauten und Treppen entlang des
  * Kilometerrasters; bei starkem Zoom sah der Regen aus wie aus Kacheln gelegt. Hier ist es
- * eine **Catmull-Rom-Kurve** über vier mal vier Zellen, und die Umrisse werden rund.
+ * eine Catmull-Rom-Kurve über vier mal vier Zellen, und die Umrisse werden rund.
  *
- * **Begrenzt auf die vier Zellen ringsum.** Die Kurve schießt sonst über: Ein Kern aus vier
+ * Begrenzt auf die vier Zellen ringsum. Die Kurve schießt sonst über: Ein Kern aus vier
  * Zellen der Stufe 8 wurde zur 10, ein Gewitter sähe stärker aus, als es gemessen ist. Ein
  * Weichzeichner hätte das Gegenteil getan und eine einzelne Zelle der Stufe 10 auf unter 3
  * gedrückt. So bleibt jede Zelle in ihrer Mitte genau, was sie ist.
@@ -403,7 +398,7 @@ fun interpolateRadar(
             val x0 = xs[x]
             for (i in 0 until 4) cols[i] = (x0 - 1 + i).coerceIn(0, sw - 1)
             // Die vier Zellen ringsum geben den Rahmen vor. Sind alle trocken, ist es der
-            // Punkt auch — das ist fast überall der Fall und spart die ganze Rechnung.
+            // Punkt auch, das ist fast überall der Fall und spart die ganze Rechnung.
             val a = c[rows[1] + cols[1]].toInt()
             val b = c[rows[1] + cols[2]].toInt()
             val d = c[rows[2] + cols[1]].toInt()
@@ -467,7 +462,7 @@ fun renderRadarWindow(
     // Fenster in Rasterkoordinaten umrechnen (Web-Mercator ist linear, also einfach).
     val pxPerX = sw / srcBox.width
     val pxPerY = sh / srcBox.height
-    // Auf die Bildkanten begrenzt – ein Fenster, das über das Radargebiet hinausragt,
+    // Auf die Bildkanten begrenzt, ein Fenster, das über das Radargebiet hinausragt,
     // wird beschnitten. Genau dieselbe Beschneidung liefert renderedWindowBox als Fläche,
     // sonst säße das Bild versetzt auf der Karte.
     val fx0 = ((window.minX - srcBox.minX) * pxPerX).coerceIn(0.0, sw.toDouble())
@@ -497,9 +492,9 @@ fun renderedWindowBox(srcBox: MercatorBox, window: MercatorBox): MercatorBox =
 
 /**
  * Zwischenspeicher auf der Platte, damit Bildschirm verlassen und zurückkommen nicht die
- * ganze Schleife noch einmal kostet — über Mobilfunk wurde sie vorher nie fertig.
+ * ganze Schleife noch einmal kostet.
  *
- * Der Schlüssel ist **Vorhersagelauf und Zeit**. Das Bild für 15:00 Uhr sieht anders aus,
+ * Der Schlüssel ist Vorhersagelauf und Zeit. Das Bild für 15:00 Uhr sieht anders aus,
  * je nachdem ob es um 14:00 oder um 14:30 berechnet wurde; zusammen mit dem Lauf ändert es
  * sich aber nie mehr. Deshalb darf ein Eintrag so lange liegen, wie seine Vorhersage reicht.
  */

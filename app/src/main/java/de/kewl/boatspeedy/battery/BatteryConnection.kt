@@ -126,7 +126,7 @@ class BatteryConnection(
     }
 
     /**
-     * Schickt einen einzelnen Befehl – für Einstellungen, die der Nutzer auslöst
+     * Schickt einen einzelnen Befehl, für Einstellungen, die der Nutzer auslöst
      * (etwa den Zähler des Shunt-Messgeräts nullen), nicht für den Poll-Takt.
      * Gibt false zurück, wenn die Verbindung dafür nicht bereit ist.
      */

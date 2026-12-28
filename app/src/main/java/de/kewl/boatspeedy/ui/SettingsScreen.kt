@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -137,7 +139,7 @@ fun SettingsHomeScreen(
             stringResource(R.string.cat_gps_desc),
             onGps,
         )
-        // Nur nach dem Freischalten über die sieben Tipper in „Über" – auch im DEV-Build.
+        // Nur nach dem Freischalten über die sieben Tipper in „Über", auch im DEV-Build.
         if (showDeveloper) {
             HorizontalDivider()
             CategoryRow(
@@ -179,6 +181,7 @@ fun DashboardSettingsScreen(
     onShowMapTile: (Boolean) -> Unit,
     onShowTripTile: (Boolean) -> Unit,
     onShowSatDetails: (Boolean) -> Unit,
+    onShowCourseTile: (Boolean) -> Unit,
     onResetLayout: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -231,13 +234,25 @@ fun DashboardSettingsScreen(
         SwitchRow(stringResource(R.string.tile_range), settings.showRangeTile, onShowRangeTile)
         SwitchRow(stringResource(R.string.tile_map), settings.showMapTile, onShowMapTile)
         SwitchRow(stringResource(R.string.tile_trip), settings.showTripTile, onShowTripTile)
+        SwitchRow(stringResource(R.string.tile_course), settings.showCourseTile, onShowCourseTile)
         SwitchRow(stringResource(R.string.show_sat_details), settings.showSatDetails, onShowSatDetails)
-        Text(
-            stringResource(R.string.dashboard_edit_how),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-            modifier = Modifier.padding(vertical = 4.dp),
-        )
+        // In der Akzentfarbe mit Symbol: blass und klein wurde der Hinweis überlesen.
+        Row(
+            modifier = Modifier.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 8.dp).size(20.dp),
+            )
+            Text(
+                stringResource(R.string.dashboard_edit_how),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         // Alle Kacheln wieder da, in der Reihenfolge ab Werk, Karte in mittlerer Größe.
         OutlinedButton(onClick = onResetLayout, modifier = Modifier.padding(top = 4.dp)) {
             Text(stringResource(R.string.dashboard_reset))
@@ -321,7 +336,11 @@ fun GpsSettingsScreen(
         )
         InfoValueRow(
             stringResource(R.string.gps_course),
-            gps.bearingDeg?.let { "${it.roundToInt()}° ${compass(it)}" } ?: "--",
+            // Genauigkeit nur, wenn das Handy sie meldet; zum Prüfen der ±10°-Grenze der Kurs-Kachel.
+            gps.bearingDeg?.let { b ->
+                "${b.roundToInt()}° ${compass(b)}" +
+                    (gps.bearingAccuracyDeg?.let { " ±${it.roundToInt()}°" } ?: "")
+            } ?: "--",
         )
         InfoValueRow(
             stringResource(R.string.gps_signal),

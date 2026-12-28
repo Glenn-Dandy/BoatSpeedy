@@ -230,7 +230,7 @@ object WaterNotices {
         if (!p.section || p.points.size < 2) return p.points.any(nah)
         val a = p.points.first()
         val b = p.points.last()
-        // **Ein Ende an der Route reicht nicht.** Landwehrkanal und Charlottenburger
+        // Ein Ende an der Route reicht nicht. Landwehrkanal und Charlottenburger
         // Verbindungskanal beginnen an der Spree; wer auf der Spree vorbeifährt, kam
         // sonst an ihren Sperrungen vorbei, ohne je hineinzufahren. Die Route muss durch
         // den Abschnitt führen: beide Enden an ihr, oder Start oder Ziel liegen darin.

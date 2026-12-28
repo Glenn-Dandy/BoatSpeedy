@@ -100,7 +100,7 @@ import kotlin.math.roundToInt
  *
  * Fehlend und veraltet werden getrennt gezählt, weil es zwei verschiedene Aussagen sind:
  * Ohne die einen lässt sich gar nicht rechnen, mit den anderen rechnet man auf altem
- * Stand. Beides gehört vorher gesagt — auf dem Wasser will niemand erst hinterher
+ * Stand. Beides gehört vorher gesagt, auf dem Wasser will niemand erst hinterher
  * erfahren, dass es eine neuere Fassung gab.
  */
 private data class Holen(
@@ -113,7 +113,7 @@ private data class Holen(
 
 /**
  * Eine Route, die mit dem eingestellten Fahrzeug nicht geht, mit dem anderen aber schon.
- * Dann liegt es nicht am fehlenden Weg, sondern an einem Verbot — und das gehört gesagt.
+ * Dann liegt es nicht am fehlenden Weg, sondern an einem Verbot, und das gehört gesagt.
  */
 private data class CraftHint(
     val from: LatLon,
@@ -140,9 +140,9 @@ fun LiveMapScreen(
      * nicht abschalten. So gibt es die Karte einmal und nicht zweimal fast gleich.
      */
     weatherMode: Boolean = false,
-    /** Ausrichtung umstellen — die Nadel auf der Karte schaltet damit um. */
+    /** Ausrichtung umstellen, die Nadel auf der Karte schaltet damit um. */
     onMapOrientation: (de.kewl.boatspeedy.data.MapOrientation) -> Unit = {},
-    /** Fahrzeug umstellen — der Knopf oben links auf der Karte. */
+    /** Fahrzeug umstellen, der Knopf oben links auf der Karte. */
     onCraft: (Craft) -> Unit = {},
     /** Die gerechnete Route unter einem Namen speichern; leer heißt ohne Namen. */
     onSaveRoute: (NavTarget, String) -> Unit = { _, _ -> },
@@ -204,7 +204,7 @@ fun LiveMapScreen(
     var routeError by remember { mutableStateOf<RouteError?>(null) }
     // Gescheitert am Fahrzeug, nicht am Weg: Vorschlag, es mit dem anderen zu rechnen.
     var craftHint by remember { mutableStateOf<CraftHint?>(null) }
-    // Angetippte Schleuse — Öffnungszeiten, Telefon, Maße.
+    // Angetippte Schleuse, Öffnungszeiten, Telefon, Maße.
     var obstacleInfo by remember { mutableStateOf<de.kewl.boatspeedy.nav.Obstacle?>(null) }
     var gaugeInfo by remember { mutableStateOf<Gauge?>(null) }
     var noticeInfo by remember { mutableStateOf<List<WaterNotice>?>(null) }
@@ -230,9 +230,8 @@ fun LiveMapScreen(
     /**
      * Bittet zuerst um die Kartendaten, statt blind ins Netz zu gehen.
      *
-     * Vorher lief jede Route ohne Kacheln direkt zu Overpass — bei überlasteten Servern
-     * eine Minute Warten und danach eine Fehlermeldung. Der Vorrat wäre in derselben
-     * Zeit geladen gewesen und hätte alle weiteren Routen gleich mit erledigt.
+     * Overpass braucht bei Überlast eine Minute bis zur Fehlermeldung; in derselben Zeit ist
+     * der Vorrat geladen und gilt für alle weiteren Routen.
      */
     fun uebernehmen(from: LatLon, at: LatLon, r: RouteResult.Ok) {
         NavRepository.set(
@@ -259,12 +258,12 @@ fun LiveMapScreen(
             when (result) {
                 is RouteResult.Ok -> { routing = false; uebernehmen(from, at, result) }
                 is RouteResult.Failed -> {
-                    // **Woran es liegt, statt nur dass es nicht geht.**
+                    // Woran es liegt, statt nur dass es nicht geht.
                     //
                     // „Kein durchgehender Wasserweg" ist wahr und trotzdem nutzlos, wenn
                     // der Grund ein Verbot für das eingestellte Fahrzeug ist. Die Daten
                     // liegen ohnehin schon auf dem Gerät, also wird die Strecke einmal
-                    // still mit dem anderen Fahrzeug gerechnet — geht sie damit durch,
+                    // still mit dem anderen Fahrzeug gerechnet, geht sie damit durch,
                     // war es kein fehlender Weg, sondern ein Verbot.
                     val anderes = if (settings.craft == Craft.MOTORBOAT) Craft.CANOE else Craft.MOTORBOAT
                     val zweit = if (result.reason == RouteError.NO_CONNECTION) {
@@ -299,24 +298,21 @@ fun LiveMapScreen(
             )
             return
         }
-        // Fehlen Kacheln für die Strecke, erst fragen — nicht erst eine Minute lang
+        // Fehlen Kacheln für die Strecke, erst fragen, nicht erst eine Minute lang
         // vergeblich einen fremden Server bemühen.
         val dir = MapTiles.dir(context.filesDir)
-        // Dieselbe Funktion wie im Router — zwei getrennte Rechnungen wären mit
+        // Dieselbe Funktion wie im Router, zwei getrennte Rechnungen wären mit
         // Sicherheit irgendwann auseinandergelaufen, und dann fragt die App nach
         // Kacheln, die sie hinterher gar nicht benutzt (oder umgekehrt).
         val needed = MapTiles.tilesForRoute(from, at)
         val gaps = MapTiles.missing(dir, needed)
         scope.launch {
-            // **Auch veraltete Kacheln werden vorher angeboten.**
+            // Auch veraltete Kacheln werden vorher angeboten.
             //
-            // Bisher wurde nur nach fehlenden gefragt; wer welche hatte, fuhr auf altem
-            // Stand weiter, ohne es zu erfahren. Genau daran ist eine Fahrt gescheitert:
-            // Auf dem Gerät lagen Kacheln ohne den Grand Canal d'Alsace, während der
-            // Server die vollständigen längst hatte.
+            // Sie können Lücken haben, etwa ohne den Grand Canal d'Alsace.
             //
             // Nachgesehen wird mit kurzen Fristen. Ohne Netz ist ohnehin nichts zu holen,
-            // und dann soll die Frage nicht die Route aufhalten — geroutet wird mit dem,
+            // und dann soll die Frage nicht die Route aufhalten, geroutet wird mit dem,
             // was da ist.
             val index = serverIndex ?: withContext(Dispatchers.IO) {
                 MapTiles.fetchIndex(
@@ -336,19 +332,19 @@ fun LiveMapScreen(
     }
 
     // Geschwindigkeitszeichen für den sichtbaren Ausschnitt. Nachgeladen wird erst, wenn
-    // der Blick den geholten Bereich verlässt — Overpass ist eine gemeinsam genutzte
+    // der Blick den geholten Bereich verlässt, Overpass ist eine gemeinsam genutzte
     // Schnittstelle, und die Schilder wandern nicht.
     var speedSigns by remember { mutableStateOf<List<SpeedSign>>(emptyList()) }
     var signArea by remember { mutableStateOf<org.osmdroid.util.BoundingBox?>(null) }
     var recenterKey by remember { mutableIntStateOf(0) }
     // Wie die Karte gerade steht. Wird bei jedem Bild gesetzt und nur in der Zeichenphase
-    // gelesen — als gewoehnlicher Zustand wuerde die Nadel den Bildschirm sechzigmal in
+    // gelesen, als gewoehnlicher Zustand wuerde die Nadel den Bildschirm sechzigmal in
     // der Sekunde neu zusammensetzen lassen.
     val mapRotation = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     // Auskunft zum angetippten Seezeichen: null = niemand hat gefragt,
     // leere Liste = gefragt und nichts gefunden.
     var mapBox by remember { mutableStateOf<org.osmdroid.util.BoundingBox?>(null) }
-    // Seezeichen aus den Kacheln – antippbar, ohne dafür ins Netz zu gehen.
+    // Seezeichen aus den Kacheln, antippbar, ohne dafür ins Netz zu gehen.
     var seamarks by remember { mutableStateOf<List<SeamarkPoi>>(emptyList()) }
     // Flüsse im Blickfeld, für die Winkel der Fließrichtung.
     var flowRivers by remember { mutableStateOf<List<List<LatLon>>>(emptyList()) }
@@ -369,7 +365,7 @@ fun LiveMapScreen(
         val dir = MapTiles.dir(context.filesDir)
         seamarks = withContext(Dispatchers.IO) {
             // Fehlt das Feld für den Ausschnitt, wird es geholt. Ohne das gäbe es
-            // Seezeichen nur dort, wo man ohnehin schon Kartendaten geladen hat — also
+            // Seezeichen nur dort, wo man ohnehin schon Kartendaten geladen hat, also
             // nicht da, wo man gerade hinsieht.
             //
             // Vertretbar, weil es bei dieser Zoomstufe höchstens ein oder zwei Felder
@@ -386,9 +382,9 @@ fun LiveMapScreen(
         }
     }
 
-    // **Schleusen auch ohne gesetzte Route.** Sie liegen ohnehin in den Kacheln; wer
+    // Schleusen auch ohne gesetzte Route. Sie liegen ohnehin in den Kacheln; wer
     // wissen will, wann eine öffnet, sollte dafür kein Ziel setzen müssen. Geholt wird
-    // dafür nichts — anders als bei den Seezeichen. Wer Kacheln hat, sieht sie, wer keine
+    // dafür nichts, anders als bei den Seezeichen. Wer Kacheln hat, sieht sie, wer keine
     // hat, bekommt sie beim nächsten Routing angeboten.
     LaunchedEffect(weatherMode, mapBox, zoomLevel) {
         val box = mapBox
@@ -412,7 +408,7 @@ fun LiveMapScreen(
         }
     }
 
-    // **Pegel und Schifffahrtsmeldungen der WSV.** Beide gelten für ganz Deutschland und
+    // Pegel und Schifffahrtsmeldungen der WSV. Beide gelten für ganz Deutschland und
     // sind klein genug, um sie am Stück zu halten: Pegel direkt von PEGELONLINE, die
     // Meldungen von ELWIS über den Kachelserver. Nur im Vordergrund nachgefragt.
     var allGauges by remember { mutableStateOf<List<Gauge>>(emptyList()) }
@@ -493,7 +489,7 @@ fun LiveMapScreen(
         }
     }
 
-    // **Fließrichtung erst ab Zoomstufe 14.** Weiter draußen liegen die Flüsse so dicht,
+    // Fließrichtung erst ab Zoomstufe 14. Weiter draußen liegen die Flüsse so dicht,
     // dass die Winkel zu einem Muster verschwimmen, das niemand mehr liest. Geholt wird
     // auch hier nichts; gezeigt wird, was in den Kacheln liegt.
     LaunchedEffect(weatherMode, mapBox, zoomLevel) {
@@ -565,9 +561,9 @@ fun LiveMapScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
-                // **Fahrzeug und Ausrichtung stehen hier, nicht auf der Karte.**
+                // Fahrzeug und Ausrichtung stehen hier, nicht auf der Karte.
                 //
-                // Auf der Karte lagen sie über dem, was man sehen will — oben links und
+                // Auf der Karte lagen sie über dem, was man sehen will, oben links und
                 // oben rechts genau dort, wo bei einer Fahrt flussaufwärts das nächste
                 // Stück Wasser liegt. In der Titelzeile ist ohnehin Platz, sie sind
                 // genauso schnell erreichbar, und die Karte bleibt frei.
@@ -602,7 +598,7 @@ fun LiveMapScreen(
             )
         },
         floatingActionButton = {
-            // In der Wetteransicht folgt die Karte nicht — gerade deshalb braucht es den
+            // In der Wetteransicht folgt die Karte nicht, gerade deshalb braucht es den
             // Knopf: man schiebt beim Betrachten weit weg und fände sonst nicht zurück.
             // Dort mittet er einmalig ein, in der Live-Karte schaltet er das Folgen an.
             if (weatherMode) {
@@ -636,7 +632,7 @@ fun LiveMapScreen(
                 showLightning = showWeather && showLightning,
                 // In der Wetteransicht wird nicht navigiert: kein Ziel setzen, keine
                 // Route zeichnen. Und die Karte bleibt stehen, wo man sie hingeschoben
-                // hat – sonst zieht sie einem beim Betrachten unter der Hand weg.
+                // hat, sonst zieht sie einem beim Betrachten unter der Hand weg.
                 onLongPress = if (weatherMode) null else { lat, lon -> askTarget = LatLon(lat, lon) },
                 // Beim Nachfahren beginnt die gestrichelte Linie am Boot: erst die
                 // Luftlinie zum Start, dann die Strecke.
@@ -695,7 +691,7 @@ fun LiveMapScreen(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            // Der Wetterstreifen gehört **in** die Karten-Box, nicht daneben in eine
+            // Der Wetterstreifen gehört in die Karten-Box, nicht daneben in eine
         // Spalte. Als Geschwisterelement lag er außerhalb der Zeichenfläche der
         // Karte: die eingebettete Android-Ansicht malte darüber, und er blitzte nur
         // beim Neuzeichnen kurz auf. Alle anderen Einblendungen sitzen hier drin und
@@ -737,7 +733,7 @@ fun LiveMapScreen(
                         // Pfeil nur, wenn überhaupt einmal ein Kurs bekannt war.
                         if (currentLat != null && currentLon != null) {
                             course?.let { c ->
-                                // Bei geplanter Strecke zeigt der Pfeil zum **Start** —
+                                // Bei geplanter Strecke zeigt der Pfeil zum Start,
                                 // dorthin muss man zuerst, das Ziel kommt danach.
                                 CourseArrow(
                                     relativeDeg = relativeBearing(
@@ -753,7 +749,7 @@ fun LiveMapScreen(
                             }
                         }
                         // Bei geplanter Strecke zwei Angaben: erst der Weg zum Start,
-                        // dann die Strecke selbst. Nur eine Zahl wäre irreführend — sie
+                        // dann die Strecke selbst. Nur eine Zahl wäre irreführend, sie
                         // beginnt ja nicht dort, wo das Boot liegt.
                         val zumStart = (t.plannedFrom ?: t.anfahrt)?.let { p ->
                             if (currentLat != null && currentLon != null) {
@@ -821,7 +817,7 @@ fun LiveMapScreen(
                 // zustande, wo ein Weg mit Bootsverbot ein Stück weit mitläuft, und wäre
                 // als Warnung nur Rauschen.
                 val restrictedKm = (t.restrictedM / 1000.0).takeIf { it >= 0.5 }
-                // Flussauf und flussab, ab einem halben Kilometer — kürzere Stücke kommen an
+                // Flussauf und flussab, ab einem halben Kilometer, kürzere Stücke kommen an
                 // jeder Einmündung zustande und wären nur Rauschen.
                 val aufKm = (t.upstreamM / 1000.0).takeIf { it >= 0.5 }
                 val abKm = (t.downstreamM / 1000.0).takeIf { it >= 0.5 }
@@ -896,7 +892,7 @@ fun LiveMapScreen(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
-                            // Gegen die Strömung braucht man länger und mehr Strom — die
+                            // Gegen die Strömung braucht man länger und mehr Strom, die
                             // Zahl, die man vor dem Ablegen wissen will.
                             if (aufKm != null || abKm != null) {
                                 fun km(v: Double) = if (v < 10) String.format(Locale.getDefault(), "%.1f", v) else v.roundToInt().toString()
@@ -967,7 +963,7 @@ fun LiveMapScreen(
                             )
                         }
                         // Feste Breite hält den Regler gleich lang. 64 dp reichten für
-                        // „+100 min" nicht – die Beschriftung brach um.
+                        // „+100 min" nicht, die Beschriftung brach um.
                         Column(
                             modifier = Modifier.width(78.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1051,7 +1047,7 @@ fun LiveMapScreen(
     askDownload?.let { holen ->
         val gaps = holen.alle
         val target = holen.ziel
-        // Derselbe Ausgangspunkt wie beim Setzen des Ziels — sonst würde nach dem
+        // Derselbe Ausgangspunkt wie beim Setzen des Ziels, sonst würde nach dem
         // Herunterladen plötzlich vom Boot statt vom geplanten Start gerechnet.
         val from = planStart ?: if (currentLat != null && currentLon != null) {
             LatLon(currentLat, currentLon)
@@ -1168,7 +1164,7 @@ fun LiveMapScreen(
     }
 
     // Auskunft zu einer angetippten Schleuse. Die Angaben stehen so da, wie OSM sie führt
-    // — die Öffnungszeiten zu übersetzen hieße, sie zu raten, und davor steht man dann am
+    //, die Öffnungszeiten zu übersetzen hieße, sie zu raten, und davor steht man dann am
     // geschlossenen Tor.
     gaugeInfo?.let { g -> GaugeDialog(g) { gaugeInfo = null } }
     noticeInfo?.let { n ->
@@ -1263,7 +1259,7 @@ fun LiveMapScreen(
                 }
             },
             confirmButton = {
-                // Anrufen ist bei einer Schleuse der übliche Weg — sie meldet sich auf
+                // Anrufen ist bei einer Schleuse der übliche Weg, sie meldet sich auf
                 // Zuruf, nicht nach Fahrplan.
                 o.phone?.let { nummer ->
                     TextButton(onClick = {
@@ -1335,7 +1331,7 @@ fun LiveMapScreen(
         )
     }
 
-    // Routen kann aus mehreren Gründen scheitern – jeder bekommt seinen eigenen Satz,
+    // Routen kann aus mehreren Gründen scheitern, jeder bekommt seinen eigenen Satz,
     // damit man weiß, ob es am Empfang, an der Entfernung oder an den Daten lag.
     routeError?.let { err ->
         AlertDialog(
@@ -1439,19 +1435,19 @@ private const val MAX_OBSTACLES = 250
 
 /**
  * Nur ein Schutz gegen Tausende Marker auf einmal, keine inhaltliche Auswahl. Vorher
- * standen hier 400, und in dichtem Revier fielen damit stillschweigend welche weg — ab
+ * standen hier 400, und in dichtem Revier fielen damit stillschweigend welche weg, ab
  * Zoomstufe 13 liegen sie ohnehin weit genug auseinander, um jedes einzeln zu treffen.
  */
 private const val MAX_SEAMARKS = 1500
 
 /**
  * So viele Felder werden für die Seezeichen höchstens nachgeholt. Mehr hieße, dass man
- * zu weit herausgezoomt ist, um ein einzelnes Zeichen zu treffen — dann lohnt der
+ * zu weit herausgezoomt ist, um ein einzelnes Zeichen zu treffen, dann lohnt der
  * Download nicht.
  */
 private const val SEAMARK_MAX_FETCH = 2
 
-/** Eine Zeile im Auswahldialog — über die ganze Breite antippbar, nicht nur der Text. */
+/** Eine Zeile im Auswahldialog, über die ganze Breite antippbar, nicht nur der Text. */
 @Composable
 private fun NavChoice(text: String, onClick: () -> Unit) {
     Text(

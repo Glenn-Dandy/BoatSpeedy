@@ -1,6 +1,7 @@
 package de.kewl.boatspeedy
 
 import de.kewl.boatspeedy.ui.DashboardTile.BATTERY
+import de.kewl.boatspeedy.ui.DashboardTile.COURSE
 import de.kewl.boatspeedy.ui.DashboardTile.GPS
 import de.kewl.boatspeedy.ui.DashboardTile.MAP
 import de.kewl.boatspeedy.ui.DashboardTile.RANGE
@@ -22,28 +23,30 @@ class DashboardLayoutTest {
 
     @Test
     fun `gespeicherte Reihenfolge kommt zurueck`() {
-        val r = listOf(TRIP, GPS, MAP, RANGE, BATTERY)
+        val r = listOf(TRIP, GPS, MAP, COURSE, RANGE, BATTERY)
         assertEquals(r, reihenfolgeAus(reihenfolgeText(r)))
     }
 
     /** Eine Kachel, die beim Speichern noch nicht existierte, darf nicht fehlen. */
     @Test
     fun `eine neue Kachel wird an ihrer Stelle ergaenzt`() {
-        assertEquals(listOf(MAP, RANGE, BATTERY, TRIP, GPS), reihenfolgeAus("map,range,battery"))
+        assertEquals(listOf(MAP, RANGE, BATTERY, TRIP, GPS, COURSE), reihenfolgeAus("map,range,battery"))
         // Wer vor der GPS-Kachel angeordnet hat, findet sie unten, wo die Zeile vorher stand.
-        assertEquals(listOf(TRIP, MAP, RANGE, BATTERY, GPS), reihenfolgeAus("trip,map,range,battery"))
+        assertEquals(listOf(TRIP, MAP, RANGE, BATTERY, GPS, COURSE), reihenfolgeAus("trip,map,range,battery"))
+        // Die Kurs-Kachel kam nach der GPS-Kachel und landet unter einer gespeicherten Anordnung.
+        assertEquals(listOf(GPS, TRIP, MAP, RANGE, BATTERY, COURSE), reihenfolgeAus("gps,trip,map,range,battery"))
     }
 
     @Test
     fun `Unsinn und Doppeltes werden uebergangen`() {
-        assertEquals(listOf(MAP, RANGE, BATTERY, TRIP, GPS), reihenfolgeAus("map,foo,map, range ,battery"))
+        assertEquals(listOf(MAP, RANGE, BATTERY, TRIP, GPS, COURSE), reihenfolgeAus("map,foo,map, range ,battery"))
     }
 
     @Test
     fun `verschieben nach oben und unten`() {
         val r = STANDARD_REIHENFOLGE
-        assertEquals(listOf(TRIP, RANGE, BATTERY, MAP, GPS), verschoben(r, 3, 0))
-        assertEquals(listOf(BATTERY, MAP, RANGE, TRIP, GPS), verschoben(r, 0, 2))
+        assertEquals(listOf(TRIP, RANGE, BATTERY, MAP, GPS, COURSE), verschoben(r, 3, 0))
+        assertEquals(listOf(BATTERY, MAP, RANGE, TRIP, GPS, COURSE), verschoben(r, 0, 2))
         assertEquals(r, verschoben(r, 1, 7))
     }
 

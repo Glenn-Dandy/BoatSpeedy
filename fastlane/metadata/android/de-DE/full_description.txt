@@ -33,6 +33,8 @@ Womit die App spricht
 * Wasserwegkacheln fürs Routing von boatspeedy.wozise.de, einem Server des Autors. Die Daten stammen aus OpenStreetMap, der Generator ist quelloffen (Glenn-Dandy/boatspeedy-mapdata)
 * Ohne passende Kacheln fragt das Routing bei den öffentlichen Overpass-Servern nach
 * Wetter und Warnungen vom Deutschen Wetterdienst, über maps.dwd.de und api.brightsky.dev
+* Pegel von PEGELONLINE, direkt bei www.pegelonline.wsv.de
+* Schifffahrtsmeldungen und Betriebszeiten der Schleusen von ELWIS, über boatspeedy.wozise.de
 * Update-Prüfung bei api.github.com, nur auf Knopfdruck
 
 Frei und quelloffen, ohne Google Play Services. Karten und Wasserwege © OpenStreetMap-Mitwirkende (ODbL), Seezeichen OpenSeaMap (CC BY-SA), Wetter vom Deutschen Wetterdienst (CC BY 4.0).
