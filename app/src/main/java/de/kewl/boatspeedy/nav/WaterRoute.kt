@@ -8,7 +8,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.PriorityQueue
 
-/** Ein Punkt auf der Karte, bewusst ohne osmdroid-Typen, damit das hier testbar bleibt. */
+/** Ein Punkt auf der Karte, bewusst ohne Typen der Kartenbibliothek, damit das hier testbar bleibt. */
 data class LatLon(val lat: Double, val lon: Double)
 
 /** Ob es die Stelle auf der Erde gibt. NaN fällt mit heraus. */

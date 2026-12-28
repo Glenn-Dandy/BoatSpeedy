@@ -15,9 +15,6 @@ import kotlin.math.roundToInt
 /**
  * Ein Schild mit einer Zahl darin, für Pegel und Brückenhöhen. Die Zahl ist das, weswegen
  * man hinsieht; ein Symbol, das man erst antippen muss, um sie zu lesen, wäre ein Umweg.
- *
- * Mit durchsichtigem Rand ringsum auf mindestens 40 dp: osmdroid prüft den Treffer gegen
- * die Fläche des Bildes, und ein Finger ist ungenauer als ein Zeiger.
  */
 private fun labelDrawable(context: Context, label: String, fillColor: Int, textColor: Int): Drawable {
     val dp = context.resources.displayMetrics.density
@@ -30,9 +27,8 @@ private fun labelDrawable(context: Context, label: String, fillColor: Int, textC
     val border = 2f * dp
     val w = text.measureText(label) + 10f * dp + 2 * border
     val h = 18f * dp + 2 * border
-    val size = (40 * dp).roundToInt()
-    val bw = maxOf(size, w.roundToInt())
-    val bh = maxOf(size, h.roundToInt())
+    val bw = w.roundToInt()
+    val bh = h.roundToInt()
     val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     val rect = RectF((bw - w) / 2f, (bh - h) / 2f, (bw + w) / 2f, (bh + h) / 2f)

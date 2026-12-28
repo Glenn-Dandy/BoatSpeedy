@@ -28,6 +28,16 @@ internal val paletteNacht = Kartenpalette(
     name = "#d8dbe0", nameRand = "#1a1c1f",
 )
 
+internal const val EBENE_STROEMUNG = "stroemung"
+internal const val EBENE_SEEZEICHEN = "seezeichen"
+internal const val EBENE_RADAR = "radar"
+internal const val EBENE_BLITZE = "blitze"
+
+/** Was die App selbst einträgt: leere Quellen, die [Karte.daten] füllt. */
+private val EIGENE_QUELLEN = listOf(
+    "stroemung", "kreis", "spur", "pfeile", "route", "schilder", "hindernisse", "meldungen", "fahnen",
+)
+
 private const val KACHELN = "https://tiles.openfreemap.org"
 
 /**
@@ -134,8 +144,44 @@ internal fun vektorStil(p: Kartenpalette): String {
         alle(ist("brunnel", "bridge"), klasse("path", "track")), 13, rund = false)
     strassen("bruecke", ist("brunnel", "bridge"))
 
-    // Seezeichen liegen über der Karte, aber unter den Namen
-    ebenen.put(JSONObject().put("id", "seezeichen").put("type", "raster").put("source", "seezeichen").put("minzoom", 10))
+    // Ab hier die Einträge der App. Radar und Blitze kommen zur Laufzeit unter die Strömung.
+    fun eigene(id: String, art: String, quelle: String, layout: Map<String, Any>, paint: Map<String, Any>, filter: JSONArray? = null) {
+        ebenen.put(JSONObject().put("id", id).put("type", art).put("source", quelle)
+            .put("layout", JSONObject(layout)).put("paint", JSONObject(paint)).apply { filter?.let { put("filter", it) } })
+    }
+    fun feld(name: String) = JSONArray(listOf("get", name))
+    val rund = mapOf("line-join" to "round", "line-cap" to "round")
+    fun weg(art: String, farbe: String, breite: Number, muster: List<Number>? = null) = eigene(
+        art, "line", "route", if (muster == null) rund else mapOf("line-join" to "round"),
+        buildMap {
+            put("line-color", farbe); put("line-width", breite)
+            muster?.let { put("line-dasharray", JSONArray(it)) }
+        },
+        ist("art", art),
+    )
+    /** Symbole werden nie weggelassen. Ortsnamen weichen ihnen aus, wenn [platz] gesetzt ist. */
+    fun symbole(id: String, platz: Boolean = false, mehr: Map<String, Any> = emptyMap(), paint: Map<String, Any> = emptyMap()) = eigene(
+        id, "symbol", id,
+        mapOf("icon-image" to feld("bild"), "icon-allow-overlap" to true, "icon-ignore-placement" to !platz) + mehr, paint,
+    )
+
+    // Strömung und Ankerkreis sind Hintergrund, die eigene Fahrt liegt darüber.
+    eigene(EBENE_STROEMUNG, "symbol", "stroemung", mapOf(
+        "symbol-placement" to "line", "symbol-spacing" to 110, "icon-image" to "stroemung",
+        "icon-allow-overlap" to true, "icon-ignore-placement" to true,
+    ), emptyMap())
+    eigene("kreisflaeche", "fill", "kreis", emptyMap(), mapOf("fill-color" to "#1E88E5", "fill-opacity" to 0.13))
+    eigene("kreisrand", "line", "kreis", emptyMap(), mapOf("line-color" to "#1E88E5", "line-width" to 1.6))
+    eigene("spur", "line", "spur", rund, mapOf("line-color" to feld("farbe"), "line-width" to feld("breite")))
+    symbole("pfeile", mehr = mapOf("icon-rotate" to feld("kurs"), "icon-rotation-alignment" to "map"))
+    weg("frei", "#FF6D00", 3, listOf(2.2, 1.5))
+    weg("fahrwasser", "#FF6D00", 3.4)
+    weg("gesperrt", "#D32F2F", 4.2)
+    weg("umtragen", "#2E7D32", 3.4, listOf(1.6, 1.1))
+
+    // Die Seezeichen über der Route, sonst deckt sie das Schild mit der Brückenhöhe zu.
+    ebenen.put(JSONObject().put("id", EBENE_SEEZEICHEN).put("type", "raster").put("source", "seezeichen").put("minzoom", 9)
+        .put("layout", JSONObject().put("visibility", "none")))
 
     schrift("strassenname", "transportation_name", p.name, p.nameRand, zoom(13 to 10, 18 to 14),
         klasse("primary", "secondary", "tertiary", "trunk", "minor", "path"), 14, entlang = true)
@@ -146,9 +192,16 @@ internal fun vektorStil(p: Kartenpalette): String {
     schrift("dorf", "place", p.name, p.nameRand, zoom(9 to 11, 15 to 18), klasse("village"), 10)
     schrift("stadt", "place", p.name, p.nameRand, zoom(5 to 11, 14 to 22), klasse("town", "city"), 5, "Noto Sans Bold")
 
-    ebenen.put(JSONObject().put("id", "boot").put("type", "symbol").put("source", "boot").put("layout", JSONObject()
-        .put("icon-image", "boot").put("icon-allow-overlap", true).put("icon-ignore-placement", true)
-        .put("icon-rotation-alignment", "map").put("icon-rotate", JSONArray(listOf("get", "kurs")))))
+    // Pegel und Meldungen zuoberst, sie tragen ihre Auskunft sichtbar. Darüber nur das Boot.
+    symbole("schilder", platz = true)
+    symbole("hindernisse", platz = true)
+    symbole("meldungen", platz = true)
+    // Die Stange steht nicht ganz links im Bild, also rückt die Fahne um ihren Rand herüber.
+    val fahnenversatz = JSONArray(listOf(
+        "case", JSONArray(listOf("==", feld("anker"), "bottom-left")),
+        JSONArray(listOf("literal", JSONArray(listOf(-6.5, 0)))), JSONArray(listOf("literal", JSONArray(listOf(0, 0)))),
+    ))
+    symbole("fahnen", mehr = mapOf("icon-anchor" to feld("anker"), "icon-offset" to fahnenversatz), paint = mapOf("icon-opacity" to feld("deckung")))
 
     return JSONObject().put("version", 8).put("name", "BoatSpeedy")
         .put("glyphs", "$KACHELN/fonts/{fontstack}/{range}.pbf")
@@ -156,7 +209,9 @@ internal fun vektorStil(p: Kartenpalette): String {
             .put("karte", JSONObject().put("type", "vector").put("url", "$KACHELN/planet"))
             .put("seezeichen", JSONObject().put("type", "raster").put("tileSize", 256).put("maxzoom", 18)
                 .put("tiles", JSONArray(listOf("https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png"))))
-            .put("boot", JSONObject().put("type", "geojson").put("data",
-                JSONObject().put("type", "FeatureCollection").put("features", JSONArray()))))
+            .apply {
+                val leer = JSONObject().put("type", "FeatureCollection").put("features", JSONArray())
+                EIGENE_QUELLEN.forEach { put(it, JSONObject().put("type", "geojson").put("data", leer)) }
+            })
         .put("layers", ebenen).toString()
 }

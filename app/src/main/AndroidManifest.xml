@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Für die Update-Prüfung (GitHub Releases API) und Karten-Kacheln (osmdroid). -->
+    <!-- Für die Update-Prüfung (GitHub Releases API) und die Karte (OpenFreeMap). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 

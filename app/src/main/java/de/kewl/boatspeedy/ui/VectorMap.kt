@@ -1,0 +1,433 @@
+package de.kewl.boatspeedy.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PointF
+import android.graphics.drawable.Drawable
+import android.view.MotionEvent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import de.kewl.boatspeedy.R
+import de.kewl.boatspeedy.nav.GeoBox
+import de.kewl.boatspeedy.nav.LatLon
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.geometry.LatLngQuad
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.offline.OfflineManager
+import org.maplibre.android.storage.FileSource
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.android.style.sources.ImageSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
+import java.io.File
+
+/**
+ * MapLibre zählt Zoomstufen für Kacheln von 512 Punkten, OpenStreetMap für 256. Dieselbe Ansicht
+ * heißt dort 13 und hier 12. Die App rechnet überall wie OpenStreetMap, umgerechnet wird nur
+ * in dieser Datei.
+ */
+private const val ZOOM_VERSATZ = 1.0
+
+/** Platz für schon geladene Karte. Vektorkacheln sind klein, das reicht für viele Reviere. */
+private const val KARTENSPEICHER = 200L * 1024 * 1024
+
+/** Eine Karte mit ihrem Stil. [stil] ist null, solange er lädt oder gerade wechselt. */
+internal class Karte(val view: MapView, val interaktiv: Boolean) {
+    var map by mutableStateOf<MapLibreMap?>(null)
+    var stil by mutableStateOf<Style?>(null)
+
+    /** Zählt jede Kamerabewegung, damit eingeblendete Sprechblasen mitwandern. */
+    val bewegung = mutableIntStateOf(0)
+
+    /** Zählt Berührungen, danach erscheinen die Zoomknöpfe. */
+    val beruehrt = mutableIntStateOf(0)
+
+    /** Finger oder Kamerafahrt am Werk: Dann schiebt die Koppelnavigation nicht dazwischen. */
+    var kameraBelegt = false
+    var beimZiehen: () -> Unit = {}
+    private val bilder = HashSet<String>()
+
+    val zoom: Double get() = (map?.cameraPosition?.zoom ?: 0.0) + ZOOM_VERSATZ
+
+    fun setzeStil(s: Style?) {
+        bilder.clear()
+        stil = s
+    }
+
+    /** Der sichtbare Ausschnitt, null solange die Karte nicht vermessen ist. */
+    fun ausschnitt(): GeoBox? {
+        val m = map ?: return null
+        if (view.width == 0 || view.height == 0) return null
+        val b = m.projection.visibleRegion.latLngBounds
+        return GeoBox(b.latitudeNorth, b.longitudeEast, b.latitudeSouth, b.longitudeWest)
+            .takeIf { it.latNorth > it.latSouth && it.lonEast > it.lonWest }
+    }
+
+    fun springe(lat: Double, lon: Double, zoom: Double) {
+        map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom - ZOOM_VERSATZ))
+    }
+
+    fun fahre(lat: Double, lon: Double, zoom: Double) {
+        val m = map ?: return
+        kameraBelegt = true
+        m.animateCamera(
+            CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom - ZOOM_VERSATZ), 600,
+            object : MapLibreMap.CancelableCallback {
+                override fun onCancel() { kameraBelegt = false }
+                override fun onFinish() { kameraBelegt = false }
+            },
+        )
+    }
+
+    /** Passt den Bereich ein, mit Rand in Bildschirmpunkten. */
+    fun zeigeBereich(punkte: List<LatLon>, rand: Int) {
+        val m = map ?: return
+        if (punkte.isEmpty()) return
+        val b = LatLngBounds.from(
+            punkte.maxOf { it.lat }, punkte.maxOf { it.lon }, punkte.minOf { it.lat }, punkte.minOf { it.lon },
+        )
+        val lage = m.getCameraForLatLngBounds(b, intArrayOf(rand, rand, rand, rand)) ?: return
+        // Eine sehr kurze Spur nicht bis auf den letzten Meter aufblasen.
+        springe(lage.target?.latitude ?: return, lage.target?.longitude ?: return, minOf(lage.zoom + ZOOM_VERSATZ, 18.0))
+    }
+
+    fun aufSchirm(lat: Double, lon: Double): PointF? = map?.projection?.toScreenLocation(LatLng(lat, lon))
+
+    fun aufSchirm(orte: List<LatLon>): FloatArray {
+        val p = map?.projection ?: return FloatArray(0)
+        val aus = FloatArray(orte.size * 2)
+        orte.forEachIndexed { i, o ->
+            val s = p.toScreenLocation(LatLng(o.lat, o.lon))
+            aus[2 * i] = s.x
+            aus[2 * i + 1] = s.y
+        }
+        return aus
+    }
+
+    fun daten(quelle: String, objekte: List<Feature>) {
+        stil?.getSourceAs<GeoJsonSource>(quelle)?.setGeoJson(FeatureCollection.fromFeatures(objekte))
+    }
+
+    /** Meldet ein Symbol an, jedes nur einmal je Stil. */
+    fun symbol(id: String, zeichnung: () -> Drawable?): String {
+        val s = stil ?: return id
+        if (bilder.add(id)) zeichnung()?.let { s.addImage(id, it.alsBild(view.context)) }
+        return id
+    }
+
+    fun symbol(res: Int): String = symbol("res-$res") { ContextCompat.getDrawable(view.context, res) }
+
+    fun sichtbar(ebene: String, an: Boolean) {
+        stil?.getLayer(ebene)?.setProperties(PropertyFactory.visibility(if (an) "visible" else "none"))
+    }
+
+    /** Legt ein Bild (Radar, Blitze) auf seine Fläche, ohne Bild verschwindet es. */
+    fun flaechenbild(id: String, bild: Bitmap?, box: GeoBox?, deckkraft: Float) {
+        val s = stil ?: return
+        if (bild == null || box == null || bild.isRecycled) {
+            s.removeLayer(id)
+            s.removeSource(id)
+            return
+        }
+        val ecken = LatLngQuad(
+            LatLng(box.latNorth, box.lonWest), LatLng(box.latNorth, box.lonEast),
+            LatLng(box.latSouth, box.lonEast), LatLng(box.latSouth, box.lonWest),
+        )
+        val da = s.getSourceAs<ImageSource>(id)
+        if (da != null) {
+            da.setCoordinates(ecken)
+            da.setImage(bild)
+            return
+        }
+        s.addSource(ImageSource(id, ecken, bild))
+        val ebene = RasterLayer(id, id).withProperties(
+            PropertyFactory.rasterOpacity(deckkraft), PropertyFactory.rasterFadeDuration(0f),
+        )
+        s.addLayerBelow(ebene, if (id == EBENE_RADAR && s.getLayer(EBENE_BLITZE) != null) EBENE_BLITZE else EBENE_STROEMUNG)
+    }
+}
+
+internal fun punkt(lat: Double, lon: Double, bild: String, vararg mehr: Pair<String, Any>): Feature =
+    Feature.fromGeometry(Point.fromLngLat(lon, lat)).apply {
+        addStringProperty("bild", bild)
+        mehr.forEach { (k, v) -> if (v is Number) addNumberProperty(k, v) else addStringProperty(k, v.toString()) }
+    }
+
+internal fun linie(orte: List<LatLon>, vararg mehr: Pair<String, Any>): Feature =
+    Feature.fromGeometry(LineString.fromLngLats(orte.map { Point.fromLngLat(it.lon, it.lat) })).apply {
+        mehr.forEach { (k, v) -> if (v is Number) addNumberProperty(k, v) else addStringProperty(k, v.toString()) }
+    }
+
+/** Mit der Dichte des Bildschirms versehen, sonst zeichnet MapLibre das Symbol falsch groß. */
+internal fun Drawable.alsBild(context: Context): Bitmap =
+    toBitmap(config = Bitmap.Config.ARGB_8888).apply { density = context.resources.displayMetrics.densityDpi }
+
+/** Offener Winkel für die Fließrichtung, nach rechts zeigend: So legt MapLibre ihn an die Linie. */
+private fun stroemungsWinkel(context: Context): Bitmap {
+    val d = context.resources.displayMetrics.density
+    val k = (18 * d).toInt()
+    return Bitmap.createBitmap(k, k, Bitmap.Config.ARGB_8888).apply {
+        density = context.resources.displayMetrics.densityDpi
+        val m = k / 2f
+        val form = Path().apply { moveTo(m - 3 * d, m - 6 * d); lineTo(m + 3 * d, m); lineTo(m - 3 * d, m + 6 * d) }
+        Canvas(this).drawPath(form, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x994FC3F7.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 3f * d
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        })
+    }
+}
+
+private var eingerichtet = false
+
+/** Einmal je Start: Die geladene Karte gehört in den Cache, nicht in die Android-Sicherung. */
+private fun richteEin(context: Context) {
+    MapLibre.getInstance(context)
+    if (eingerichtet) return
+    eingerichtet = true
+    val ort = File(context.cacheDir, "karte").apply { mkdirs() }
+    FileSource.setResourcesCachePath(
+        ort.absolutePath,
+        object : FileSource.ResourcesCachePathChangeCallback {
+            override fun onSuccess(path: String) {
+                OfflineManager.getInstance(context).setMaximumAmbientCacheSize(KARTENSPEICHER, null)
+            }
+            override fun onError(message: String) = Unit
+        },
+    )
+}
+
+/**
+ * Erzeugt die Karte und führt sie durch den Lebenslauf des Bildschirms. Kleine Vorschauen
+ * ([interaktiv] = false) zeichnen in eine Textur: Nur die lässt sich in einer Liste mitrollen
+ * und an runden Ecken beschneiden, kostet dafür etwas mehr.
+ */
+@SuppressLint("ClickableViewAccessibility")
+@Composable
+internal fun rememberKarte(interaktiv: Boolean): Karte {
+    val context = LocalContext.current
+    val dunkel = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val karte = remember {
+        richteEin(context.applicationContext)
+        val palette = if (dunkel) paletteNacht else paletteTag
+        val optionen = MapLibreMapOptions.createFromAttributes(context)
+            .textureMode(!interaktiv)
+            .foregroundLoadColor(android.graphics.Color.parseColor(palette.land))
+        Karte(MapView(context, optionen).apply { onCreate(null) }, interaktiv)
+    }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, karte) {
+        val view = karte.view
+        val beobachter = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_START -> view.onStart()
+                Lifecycle.Event.ON_RESUME -> view.onResume()
+                Lifecycle.Event.ON_PAUSE -> view.onPause()
+                Lifecycle.Event.ON_STOP -> view.onStop()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(beobachter)
+        onDispose {
+            lifecycle.removeObserver(beobachter)
+            // Beim Verlassen des Bildschirms läuft die Activity weiter, also selbst herunterfahren.
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
+            karte.setzeStil(null)
+            karte.map = null
+            view.onDestroy()
+        }
+    }
+
+    LaunchedEffect(karte) {
+        // Der Kachelspeicher der früheren Karte, bis zu 600 MB, die niemand mehr liest.
+        withContext(Dispatchers.IO) { File(context.cacheDir, "osmdroid").deleteRecursively() }
+    }
+
+    LaunchedEffect(karte) {
+        karte.view.getMapAsync { m ->
+            m.uiSettings.apply {
+                isLogoEnabled = false
+                isAttributionEnabled = false
+                isCompassEnabled = false
+                setAllGesturesEnabled(interaktiv)
+                isTiltGesturesEnabled = false
+                isRotateGesturesEnabled = false
+            }
+            m.setMaxZoomPreference(19.0)
+            m.addOnCameraMoveStartedListener { grund ->
+                if (grund == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) karte.kameraBelegt = true
+            }
+            m.addOnCameraIdleListener { karte.kameraBelegt = false }
+            m.addOnCameraMoveListener { karte.bewegung.intValue++ }
+            karte.map = m
+        }
+        if (interaktiv) karte.view.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> karte.beruehrt.intValue++
+                MotionEvent.ACTION_MOVE -> karte.beimZiehen()
+            }
+            false
+        }
+    }
+
+    LaunchedEffect(karte.map, dunkel) {
+        val m = karte.map ?: return@LaunchedEffect
+        karte.setzeStil(null)
+        m.setStyle(Style.Builder().fromJson(vektorStil(if (dunkel) paletteNacht else paletteTag))) { s ->
+            s.addImage("stroemung", stroemungsWinkel(context))
+            karte.setzeStil(s)
+        }
+    }
+    return karte
+}
+
+/** Die Karte selbst, dazu Zoomknöpfe nach einer Berührung und die geforderte Quellenangabe. */
+@Composable
+internal fun Kartenansicht(
+    karte: Karte,
+    modifier: Modifier,
+    seezeichen: Boolean = false,
+    blase: Pair<LatLon, String>? = null,
+    beimSchliessen: () -> Unit = {},
+) {
+    Box(modifier) {
+        AndroidView(factory = { karte.view }, modifier = Modifier.fillMaxSize())
+        if (blase != null) Sprechblase(karte, blase.first, blase.second, beimSchliessen)
+        if (karte.interaktiv) {
+            Zoomknoepfe(karte, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
+            Text(
+                "OpenFreeMap © OpenMapTiles © OpenStreetMap" + if (seezeichen) " © OpenSeaMap" else "",
+                fontSize = 9.sp,
+                lineHeight = 11.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                    .padding(horizontal = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Zoomknoepfe(karte: Karte, modifier: Modifier) {
+    val scope = rememberCoroutineScope()
+    var sichtbar by remember { mutableStateOf(false) }
+    val beruehrt = karte.beruehrt.intValue
+    LaunchedEffect(beruehrt) {
+        if (beruehrt == 0) return@LaunchedEffect
+        sichtbar = true
+        delay(3_000)
+        sichtbar = false
+    }
+    fun zoome(um: Int) {
+        karte.beruehrt.intValue++
+        val von = karte.zoom
+        val bis = (Math.round(von) + um).toDouble().coerceIn(3.0, 20.0)
+        scope.launch {
+            animate(von.toFloat(), bis.toFloat(), animationSpec = tween(220)) { z, _ ->
+                karte.map?.moveCamera(CameraUpdateFactory.zoomTo(z - ZOOM_VERSATZ))
+            }
+        }
+    }
+    AnimatedVisibility(sichtbar, modifier, enter = fadeIn(), exit = fadeOut()) {
+        Column {
+            SmallFloatingActionButton(onClick = { zoome(1) }) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.map_zoom_in))
+            }
+            SmallFloatingActionButton(onClick = { zoome(-1) }) {
+                Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.map_zoom_out))
+            }
+        }
+    }
+}
+
+/** Sprechblase am Punkt der Spur. Sie wandert mit der Karte, Tippen schließt sie. */
+@Composable
+private fun Sprechblase(karte: Karte, ort: LatLon, text: String, beimSchliessen: () -> Unit) {
+    fun Modifier.am(mitte: Boolean) = layout { inhalt, grenzen ->
+        val p = inhalt.measure(grenzen.copy(minWidth = 0, minHeight = 0))
+        layout(p.width, p.height) {
+            karte.bewegung.intValue
+            karte.aufSchirm(ort.lat, ort.lon)?.let { s ->
+                val y = if (mitte) s.y - p.height / 2f else s.y - p.height - 10.dp.toPx()
+                p.place((s.x - p.width / 2f).toInt(), y.toInt())
+            }
+        }
+    }
+    Icon(painterResource(R.drawable.ic_track_dot), null, Modifier.am(mitte = true), tint = Color.Unspecified)
+    Surface(
+        modifier = Modifier.am(mitte = false).clickable(onClick = beimSchliessen),
+        shape = RoundedCornerShape(10.dp),
+        color = Color(0xF2FFFFFF),
+        border = BorderStroke(1.dp, Color(0xFF1E88E5)),
+    ) {
+        Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color(0xFF111111), fontSize = 13.sp)
+    }
+}

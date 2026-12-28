@@ -99,7 +99,7 @@ android {
             initWith(getByName("release"))
             versionNameSuffix = "-dev" + (project.findProperty("devBuild") ?: "")
         }
-        // Probe der Vektorkarte: eigenes Paket, damit sie neben der normalen App liegt.
+        // Dev-Fassung mit der Vektorkarte: eigenes Paket, damit sie neben der normalen App liegt.
         // Bauen: ./gradlew assembleVektor -PvektorBuild=<n>
         create("vektor") {
             initWith(getByName("release"))
@@ -140,7 +140,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
 
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.osmdroid.android)
     implementation(libs.maplibre.android)
 
     // Nur für `./gradlew test` – landet nicht in der App und ändert das Release-APK nicht.

@@ -335,7 +335,7 @@ fun LiveMapScreen(
     // der Blick den geholten Bereich verlässt, Overpass ist eine gemeinsam genutzte
     // Schnittstelle, und die Schilder wandern nicht.
     var speedSigns by remember { mutableStateOf<List<SpeedSign>>(emptyList()) }
-    var signArea by remember { mutableStateOf<org.osmdroid.util.BoundingBox?>(null) }
+    var signArea by remember { mutableStateOf<de.kewl.boatspeedy.nav.GeoBox?>(null) }
     var recenterKey by remember { mutableIntStateOf(0) }
     // Wie die Karte gerade steht. Wird bei jedem Bild gesetzt und nur in der Zeichenphase
     // gelesen, als gewoehnlicher Zustand wuerde die Nadel den Bildschirm sechzigmal in
@@ -343,7 +343,7 @@ fun LiveMapScreen(
     val mapRotation = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     // Auskunft zum angetippten Seezeichen: null = niemand hat gefragt,
     // leere Liste = gefragt und nichts gefunden.
-    var mapBox by remember { mutableStateOf<org.osmdroid.util.BoundingBox?>(null) }
+    var mapBox by remember { mutableStateOf<de.kewl.boatspeedy.nav.GeoBox?>(null) }
     // Seezeichen aus den Kacheln, antippbar, ohne dafür ins Netz zu gehen.
     var seamarks by remember { mutableStateOf<List<SeamarkPoi>>(emptyList()) }
     // Flüsse im Blickfeld, für die Winkel der Fließrichtung.
@@ -521,7 +521,7 @@ fun LiveMapScreen(
         // und jede Bildschirmbreite eine Overpass-Anfrage wäre unhöflich. So ist erst
         // nach zwei Bildschirmbreiten Fahrt wieder eine nötig.
         val padLat = box.latitudeSpan
-        val padLon = box.longitudeSpanWithDateLine
+        val padLon = box.longitudeSpan
         val south = box.latSouth - padLat
         val north = box.latNorth + padLat
         val west = box.lonWest - padLon
@@ -534,7 +534,7 @@ fun LiveMapScreen(
         }
         if (found != null) {
             speedSigns = found
-            signArea = org.osmdroid.util.BoundingBox(north, east, south, west)
+            signArea = de.kewl.boatspeedy.nav.GeoBox(north, east, south, west)
         }
     }
 

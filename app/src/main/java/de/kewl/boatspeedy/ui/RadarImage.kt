@@ -2,14 +2,7 @@ package de.kewl.boatspeedy.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Point
-import android.graphics.Rect
-import org.osmdroid.util.BoundingBox
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.Projection
-import org.osmdroid.views.overlay.Overlay
+import de.kewl.boatspeedy.nav.GeoBox
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -19,62 +12,11 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.tan
 
-/**
- * Zeichnet ein Radarbild für einen festen Ausschnitt, statt es aus Kacheln
- * zusammenzusetzen.
- *
- * Hintergrund: eine WMS-Anfrage an den DWD kostet 2–4 s, und zwar fast unabhängig von
- * der angeforderten Fläche, eine Kachel 256×256 dauert so lange wie ein Bild über
- * zwanzig Kachelflächen. Über Kacheln geladen braucht ein einzelner Frame darum rund
- * zwanzig Anfragen, alle 21 Frames über 400; die Warteschlange lief über, Anfragen
- * wurden verworfen und der sichtbare Frame blieb minutenlang leer.
- *
- * Web-Mercator ist in der Projektion linear, die Karte wird nicht gedreht, deshalb
- * genügt es, die beiden Eckpunkte auf den Bildschirm zu rechnen und das Bild in das
- * entstehende Rechteck zu zeichnen.
- *
- * @param alpha Deckkraft beim Zeichnen, 0..255.
+/*
+ * Der Regen als ein Bild für einen festen Ausschnitt, nicht als Kacheln: Eine Anfrage an den
+ * DWD kostet 2 bis 4 Sekunden, fast unabhängig von der Fläche. Ein Frame aus Kacheln brauchte
+ * rund zwanzig davon.
  */
-class RadarImageOverlay(alpha: Int = 255) : Overlay() {
-
-    private val paint = Paint().apply {
-        // Interpoliert wird beim Aufbereiten (renderRadarWindow), dort die Messwerte,
-        // nicht die Farben. Was hier noch skaliert wird, sind bereits Zwischenwerte;
-        // die Filterung macht daraus weiche Ränder statt Treppen.
-        isFilterBitmap = true
-        isAntiAlias = true
-        this.alpha = alpha
-    }
-    private val nw = Point()
-    private val se = Point()
-    private val dst = Rect()
-
-    /**
-     * Das aktuell gezeigte Bild samt der Fläche, die es abdeckt. Beides gehört zusammen
-     * und wird nur gemeinsam gesetzt, ein Bild auf einer anderen Fläche sitzt falsch auf
-     * der Karte und wandert beim Schwenken sichtbar mit dem Finger statt mit dem Boden.
-     */
-    var image: Bitmap? = null
-        private set
-    var area: BoundingBox? = null
-        private set
-
-    fun setImage(bitmap: Bitmap?, box: BoundingBox?) {
-        image = bitmap
-        area = box
-    }
-
-    override fun draw(canvas: Canvas, projection: Projection) {
-        val bmp = image ?: return
-        val box = area ?: return
-        if (bmp.isRecycled) return
-        projection.toPixels(GeoPoint(box.latNorth, box.lonWest), nw)
-        projection.toPixels(GeoPoint(box.latSouth, box.lonEast), se)
-        if (se.x <= nw.x || se.y <= nw.y) return
-        dst.set(nw.x, nw.y, se.x, se.y)
-        canvas.drawBitmap(bmp, null, dst, paint)
-    }
-}
 
 /**
  * Deckkraft des Regens über der Karte. Ganz deckend verschwanden Orte, Straßen und Flüsse
@@ -88,7 +30,7 @@ data class MercatorBox(val minX: Double, val minY: Double, val maxX: Double, val
 
 private const val MERCATOR_ORIGIN = 20037508.342789244
 
-fun BoundingBox.toMercator(): MercatorBox {
+fun GeoBox.toMercator(): MercatorBox {
     fun x(lon: Double) = lon / 180.0 * MERCATOR_ORIGIN
     fun y(lat: Double): Double {
         val r = lat.coerceIn(-85.05, 85.05) * PI / 180.0
@@ -97,14 +39,14 @@ fun BoundingBox.toMercator(): MercatorBox {
     return MercatorBox(x(lonWest), y(latSouth), x(lonEast), y(latNorth))
 }
 
-/** Umgekehrt, für das Overlay, das in Grad rechnet. */
-fun MercatorBox.toBoundingBox(): BoundingBox {
+/** Umgekehrt, für die Karte, die in Grad rechnet. */
+fun MercatorBox.toGeoBox(): GeoBox {
     fun lon(x: Double) = x / MERCATOR_ORIGIN * 180.0
     fun lat(y: Double): Double {
         val t = y / MERCATOR_ORIGIN * PI
         return (2.0 * atan(exp(t)) - PI / 2) * 180.0 / PI
     }
-    return BoundingBox(lat(maxY), lon(maxX), lat(minY), lon(minX))
+    return GeoBox(lat(maxY), lon(maxX), lat(minY), lon(minX))
 }
 
 /**

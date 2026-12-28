@@ -5,22 +5,20 @@ import android.location.Location
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import de.kewl.boatspeedy.R
+import de.kewl.boatspeedy.nav.LatLon
 import de.kewl.boatspeedy.trip.SavedTrip
 import de.kewl.boatspeedy.trip.TrackPoint
-import org.osmdroid.config.Configuration
-import org.osmdroid.util.BoundingBox
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.CustomZoomButtonsController
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polyline
-import java.io.File
+import kotlinx.coroutines.delay
+import org.maplibre.android.maps.MapLibreMap
 
 /**
  * Karte eines gespeicherten Tracks: Linie, dezente Richtungspfeile und, wenn
@@ -38,124 +36,59 @@ fun TrackMap(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val geo = remember(trip.id) { trip.points.map { GeoPoint(it.lat, it.lon) } }
-    val mapView = remember {
-        Configuration.getInstance().apply {
-            userAgentValue = context.packageName
-            osmdroidBasePath = File(context.cacheDir, "osmdroid")
-            osmdroidTileCache = File(osmdroidBasePath, "tiles")
+    val dichte = context.resources.displayMetrics.density
+    val orte = remember(trip.id) { trip.points.map { LatLon(it.lat, it.lon) } }
+    val karte = rememberKarte(interactive)
+    var blase by remember { mutableStateOf<Pair<LatLon, String>?>(null) }
+
+    LaunchedEffect(karte.stil, trip.id, color, strokeWidth, showArrows) {
+        if (karte.stil == null || orte.size < 2) return@LaunchedEffect
+        val farbe = String.format(java.util.Locale.ROOT, "#%06X", color and 0xFFFFFF)
+        karte.daten("spur", listOf(linie(orte, "farbe" to farbe, "breite" to strokeWidth / dichte)))
+
+        val pfeil = karte.symbol("pfeil-$farbe") {
+            ContextCompat.getDrawable(context, R.drawable.ic_track_arrow)?.mutate()?.apply { setTint(color) }
         }
-        MapView(context).apply {
-            setMultiTouchControls(interactive)
-            setTilesScaledToDpi(true)
-            setZoomRounding(true)
-            zoomController.setVisibility(
-                if (interactive) CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT
-                else CustomZoomButtonsController.Visibility.NEVER,
-            )
+        val schritt = (orte.size / 12).coerceAtLeast(2)
+        // Zu verrauschte Stellen bekommen keinen Pfeil statt einem zufälligen.
+        val pfeile = if (!showArrows || orte.size < 4) emptyList() else
+            (schritt until orte.size - 1 step schritt).mapNotNull { i ->
+                bearingAt(trip.points, i)?.let { punkt(orte[i].lat, orte[i].lon, pfeil, "kurs" to it) }
+            }
+        karte.daten("pfeile", pfeile)
+        // Start grün, Ziel kariert.
+        karte.daten(
+            "fahnen",
+            listOf(orte.first() to R.drawable.ic_track_start, orte.last() to R.drawable.ic_track_finish).map { (o, bild) ->
+                punkt(o.lat, o.lon, karte.symbol(bild), "anker" to "bottom-left", "deckung" to 1f)
+            },
+        )
+    }
+
+    LaunchedEffect(karte.map, trip.id) {
+        if (karte.map == null) return@LaunchedEffect
+        blase = null
+        while (karte.view.width == 0) delay(50)
+        if (orte.size >= 2) karte.zeigeBereich(orte, (34 * dichte).toInt()) // Platz für die Startfahne
+        else orte.firstOrNull()?.let { karte.springe(it.lat, it.lon, 16.0) }
+    }
+
+    val text = rememberUpdatedState(bubbleText)
+    DisposableEffect(karte.map, trip.id) {
+        val m = karte.map
+        val kurz = MapLibreMap.OnMapClickListener { ort ->
+            val blasentext = text.value
+            val tipp = karte.aufSchirm(ort.latitude, ort.longitude)
+            if (blasentext != null && tipp != null) {
+                karte.spurpunkt(trip.points, tipp, dichte)?.let { blase = LatLon(it.lat, it.lon) to blasentext(it) }
+            }
+            true
         }
-    }
-    Kartenfarben(mapView)
-    // Wiederverwendeter Marker + Sprechblase am angetippten Punkt.
-    val bubbleMarker = remember(mapView) {
-        Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = ContextCompat.getDrawable(context, R.drawable.ic_track_dot)
-            infoWindow = TrackInfoWindow(mapView)
-        }
+        if (interactive) m?.addOnMapClickListener(kurz)
+        onDispose { m?.removeOnMapClickListener(kurz) }
     }
 
-    fun showBubble(p: TrackPoint) {
-        val text = bubbleText ?: return
-        bubbleMarker.position = GeoPoint(p.lat, p.lon)
-        bubbleMarker.title = text(p)
-        if (!mapView.overlays.contains(bubbleMarker)) mapView.overlays.add(bubbleMarker)
-        bubbleMarker.showInfoWindow()
-        mapView.invalidate()
-    }
-
-    DisposableEffect(Unit) {
-        mapView.onResume()
-        onDispose { mapView.onPause(); mapView.onDetach() }
-    }
-
-    LaunchedEffect(trip.id) {
-        mapView.overlays.clear()
-        if (geo.size >= 2) {
-            val line = Polyline(mapView).apply {
-                setPoints(geo)
-                outlinePaint.color = color
-                outlinePaint.strokeWidth = strokeWidth
-                // Durchgehende, glatte Linie: runde Verbindungen/Enden + Kantenglättung.
-                // Verschiebt keinen Punkt, schließt nur die optischen Mikro-Lücken.
-                outlinePaint.isAntiAlias = true
-                outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-            }
-            if (bubbleText != null) {
-                line.setOnClickListener { _, _, eventPos ->
-                    nearestPoint(trip.points, eventPos)?.let { showBubble(it) }
-                    true
-                }
-            }
-            mapView.overlays.add(line)
-
-            if (showArrows && trip.points.size >= 4) {
-                val arrow = ContextCompat.getDrawable(context, R.drawable.ic_track_arrow)?.mutate()
-                arrow?.setTint(color)
-                val pts = trip.points
-                val n = pts.size
-                val step = (n / 12).coerceAtLeast(2)
-                var i = step
-                while (i < n - 1) {
-                    // Kurs über ~25 m echten Track (nicht geglättet); zu verrauschte
-                    // Stellen bekommen keinen Pfeil statt einem zufälligen.
-                    val bearing = bearingAt(pts, i)
-                    if (bearing != null) {
-                        val a = pts[i]
-                        val marker = Marker(mapView).apply {
-                            position = GeoPoint(a.lat, a.lon)
-                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                            icon = arrow
-                            // osmdroid dreht die Marker-Grafik gegen den Uhrzeigersinn,
-                            // der Kompass-Kurs läuft im Uhrzeigersinn → Vorzeichen umkehren.
-                            rotation = ((-bearing % 360f) + 360f) % 360f
-                            setInfoWindow(null)
-                            if (bubbleText != null) setOnMarkerClickListener { _, _ -> showBubble(a); true }
-                        }
-                        mapView.overlays.add(marker)
-                    }
-                    i += step
-                }
-            }
-
-            // Start- (grün) und Ziel-Marker (kariert), wie bei OSM-Apps.
-            val startIcon = ContextCompat.getDrawable(context, R.drawable.ic_track_start)
-            val finishIcon = ContextCompat.getDrawable(context, R.drawable.ic_track_finish)
-            mapView.overlays.add(Marker(mapView).apply {
-                position = geo.first()
-                setAnchor(Marker.ANCHOR_LEFT, Marker.ANCHOR_BOTTOM)
-                icon = startIcon
-                setInfoWindow(null)
-            })
-            mapView.overlays.add(Marker(mapView).apply {
-                position = geo.last()
-                setAnchor(Marker.ANCHOR_LEFT, Marker.ANCHOR_BOTTOM)
-                icon = finishIcon
-                setInfoWindow(null)
-            })
-
-            mapView.post {
-                runCatching { mapView.zoomToWholeLevel(BoundingBox.fromGeoPointsSafe(geo), 48) }
-            }
-        } else if (geo.size == 1) {
-            mapView.controller.setZoom(16.0)
-            mapView.controller.setCenter(geo.first())
-        }
-        mapView.invalidate()
-    }
-
-    AndroidView(factory = { mapView }, modifier = modifier)
+    Kartenansicht(karte, modifier, blase = blase, beimSchliessen = { blase = null })
 }
 
 // ~25 m Basislinie (12 m je Seite); darunter zeigt die Positions-Differenz nur Rauschen.
@@ -205,14 +138,17 @@ fun buildTrackBubble(context: android.content.Context, settings: de.kewl.boatspe
         }
     }
 
-internal fun nearestPoint(points: List<TrackPoint>, at: GeoPoint): TrackPoint? {
-    var best: TrackPoint? = null
+/** Stelle des Punkts, der am nächsten liegt, oder -1 bei leerer Spur. */
+internal fun nearestIndex(points: List<TrackPoint>, lat: Double, lon: Double): Int {
+    // Ein Längengrad ist kürzer als ein Breitengrad, bei uns nur gut halb so lang.
+    val k = kotlin.math.cos(Math.toRadians(lat))
+    var best = -1
     var bestD = Double.MAX_VALUE
-    for (p in points) {
-        val dLat = p.lat - at.latitude
-        val dLon = p.lon - at.longitude
+    points.forEachIndexed { i, p ->
+        val dLat = p.lat - lat
+        val dLon = (p.lon - lon) * k
         val d = dLat * dLat + dLon * dLon
-        if (d < bestD) { bestD = d; best = p }
+        if (d < bestD) { bestD = d; best = i }
     }
     return best
 }

@@ -5,7 +5,6 @@ import de.kewl.boatspeedy.nav.LatLon
 import de.kewl.boatspeedy.nav.MapTiles
 import de.kewl.boatspeedy.nav.RouteResult
 import de.kewl.boatspeedy.nav.WaterRouter
-import de.kewl.boatspeedy.nav.flowMarks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -84,38 +83,5 @@ class FlowTest {
         } finally {
             dir.deleteRecursively()
         }
-    }
-
-    /**
-     * Die Winkel sitzen in gleichen Abständen **auf dem Bildschirm**, nicht in Metern — sonst
-     * stünden sie beim Hineinzoomen weit auseinander und beim Herauszoomen als Brei.
-     */
-    @Test
-    fun `Winkel sitzen in gleichen Abstaenden und zeigen stromab`() {
-        // 500 Punkte lange Gerade nach rechts, alle 100 ein Winkel, der erste bei 50.
-        val m = flowMarks(doubleArrayOf(0.0, 500.0), doubleArrayOf(0.0, 0.0), step = 100.0)
-        assertEquals(5, m.size)
-        assertEquals(50.0, m.first().x, 1e-9)
-        assertEquals(450.0, m.last().x, 1e-9)
-        assertTrue("alle zeigen nach rechts", m.all { kotlin.math.abs(it.angleDeg) < 1e-9 })
-    }
-
-    /** Über einen Knick hinweg läuft der Abstand weiter, statt an jeder Ecke neu anzufangen. */
-    @Test
-    fun `der Abstand laeuft ueber Knicke hinweg`() {
-        // 150 nach rechts, dann 150 nach unten.
-        val m = flowMarks(
-            doubleArrayOf(0.0, 150.0, 150.0),
-            doubleArrayOf(0.0, 0.0, 150.0),
-            step = 100.0,
-        )
-        assertEquals(3, m.size)
-        assertEquals(50.0, m[0].x, 1e-9)
-        // Der zweite liegt 100 weiter: 100 nach rechts bis zur Ecke, dann 0 nach unten.
-        assertEquals(150.0, m[1].x, 1e-9)
-        assertEquals(0.0, m[1].y, 1e-9)
-        // Der dritte liegt 100 weiter, also 100 nach unten, und zeigt nach unten.
-        assertEquals(100.0, m[2].y, 1e-9)
-        assertEquals(90.0, m[2].angleDeg, 1e-9)
     }
 }

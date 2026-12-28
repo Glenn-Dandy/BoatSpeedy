@@ -23,11 +23,14 @@ class VectorStyleTest {
     }
 
     @Test
-    fun `Bruecken liegen ueber dem Wasser, das Boot ueber allem`() {
+    fun `Reihenfolge der Ebenen stimmt`() {
         val a = JSONObject(vektorStil(paletteTag)).getJSONArray("layers")
         val ids = (0 until a.length()).map { a.getJSONObject(it).getString("id") }
-        assertTrue(ids.indexOf("hauptbruecke") > ids.indexOf("wasser"))
-        assertTrue(ids.indexOf("wegbruecke") > ids.indexOf("brueckenkante"))
-        assertEquals("boot", ids.last())
+        val soll = listOf(
+            "wasser", "brueckenkante", "wegbruecke", "stroemung", "spur", "fahrwasser", "gesperrt",
+            "seezeichen", "stadt", "schilder", "hindernisse", "meldungen", "fahnen",
+        )
+        assertEquals(soll, ids.filter { it in soll })
+        assertEquals("fahnen", ids.last())
     }
 }

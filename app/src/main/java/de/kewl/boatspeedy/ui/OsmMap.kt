@@ -1,75 +1,58 @@
 package de.kewl.boatspeedy.ui
 
-import android.graphics.Color
-import android.view.MotionEvent
+import android.graphics.Bitmap
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.Kayaking
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import de.kewl.boatspeedy.R
-import de.kewl.boatspeedy.nav.LatLon
-import de.kewl.boatspeedy.trip.TrackPoint
-import org.osmdroid.config.Configuration
-import androidx.compose.runtime.withFrameNanos
 import de.kewl.boatspeedy.nav.DeadReckoner
-import org.osmdroid.tileprovider.MapTileProviderBasic
-import org.osmdroid.tileprovider.tilesource.XYTileSource
-import org.osmdroid.views.overlay.TilesOverlay
-import org.osmdroid.util.GeoPoint
+import de.kewl.boatspeedy.nav.GeoBox
+import de.kewl.boatspeedy.nav.LatLon
+import de.kewl.boatspeedy.nav.ObstacleKind
+import de.kewl.boatspeedy.nav.SeamarkSource
+import de.kewl.boatspeedy.trip.TrackPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import org.osmdroid.views.CustomZoomButtonsController
-import org.osmdroid.util.BoundingBox
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polygon
-import org.osmdroid.views.overlay.Polyline
-import java.io.File
-
-/**
- * OpenStreetMap-Karte (osmdroid) mit Live-Track + Positionsmarker, folgt der aktuellen
- * Position. [interactive]=false → schwenkfrei (für die Mini-Kachel; Tap/​Scroll regelt
- * ein Overlay in der aufrufenden UI).
- */
-/**
- * Die Kacheln sind Bilder für ganze Zoomstufen. Auf einer Zwischenstufe wie 9,4 werden
- * die Kacheln der Stufe 9 zusätzlich vergrößert, und die Karte wird unscharf. Deshalb
- * rasten alle Karten auf ganze Stufen ein (`setZoomRounding`), auch beim Einpassen eines
- * Bereichs: abgerundet, damit er ganz sichtbar bleibt.
- */
-internal fun MapView.zoomToWholeLevel(box: BoundingBox, borderPx: Int) {
-    zoomToBoundingBox(box, false, borderPx)
-    controller.setZoom(kotlin.math.floor(zoomLevelDouble))
-}
+import kotlinx.coroutines.withContext
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.location.LocationIndicatorLayer
+import org.maplibre.android.location.LocationPropertyFactory
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.TransitionOptions
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
 
 /** Eine Stelle, zu der die Karte einmal hinschieben soll. */
 data class FocusRequest(val key: Int, val lat: Double, val lon: Double)
@@ -77,6 +60,10 @@ data class FocusRequest(val key: Int, val lat: Double, val lon: Double)
 /** So weit wird hineingezoomt, wenn die Karte zu einer Stelle springt. */
 private const val FOCUS_ZOOM = 14.0
 
+/**
+ * Die Karte (MapLibre) mit Spur, Route, Seezeichen, Pegeln und Position. [interactive] = false
+ * ist die Vorschau im Dashboard, dort regelt die aufrufende Seite das Antippen.
+ */
 @Composable
 fun OsmMap(
     points: List<TrackPoint>,
@@ -176,140 +163,36 @@ fun OsmMap(
      * geändert hat. Bei jedem Durchlauf zu melden würde den ganzen Bildschirm im
      * Sekundentakt neu zeichnen lassen, ohne dass sich etwas bewegt hat.
      */
-    onViewport: ((org.osmdroid.util.BoundingBox, Double) -> Unit)? = null,
+    onViewport: ((de.kewl.boatspeedy.nav.GeoBox, Double) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val pointsState = rememberUpdatedState(points)
-    val onPan = rememberUpdatedState(onUserPan)
-    val mapView = remember {
-        Configuration.getInstance().apply {
-            userAgentValue = context.packageName
-            osmdroidBasePath = File(context.cacheDir, "osmdroid")
-            osmdroidTileCache = File(osmdroidBasePath, "tiles")
-            // Die Radar-Frames brauchen viele Kacheln; mit der kleinen Standard-Warteschlange
-            // werden Anfragen verworfen (Frames bleiben leer / laden erst nach mehreren Runden).
-            tileDownloadThreads = 6
-            tileDownloadMaxQueueSize = 400
-        }
-        MapView(context).apply {
-            setMultiTouchControls(interactive)
-            setTilesScaledToDpi(true)
-            setZoomRounding(true)
-            zoomController.setVisibility(
-                if (interactive) CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT
-                else CustomZoomButtonsController.Visibility.NEVER,
-            )
-        }
-    }
-    Kartenfarben(mapView)
-    /**
-     * OpenSeaMap liefert die Seezeichen als fertige, durchsichtige Kachelebene, eigene
-     * Symbole zu zeichnen wäre viel Arbeit für ein schlechteres Ergebnis. Die Kacheln
-     * stehen unter CC-BY-SA, der Hinweis dazu steht in den Einstellungen.
-     */
-    val seamarkOverlay = remember(mapView) {
-        val source = XYTileSource(
-            "OpenSeaMap", 3, 18, 256, ".png",
-            arrayOf("https://tiles.openseamap.org/seamark/"),
-            "© OpenSeaMap (CC-BY-SA)",
-        )
-        TilesOverlay(MapTileProviderBasic(context, source), context).apply {
-            // Ohne das legt osmdroid graue Platzhalter über die Grundkarte.
-            loadingBackgroundColor = Color.TRANSPARENT
-            loadingLineColor = Color.TRANSPARENT
-        }
-    }
+    val dichte = context.resources.displayMetrics.density
+    val karte = rememberKarte(interactive)
+    val stil = karte.stil
 
     var centered by remember { mutableStateOf(false) }
     // Steht die Karte auf dem Ersatzort, weil noch keine Position da war? Dann springt sie
     // zur ersten Position, solange niemand sie verschoben hat.
     var onFallback by remember { mutableStateOf(false) }
-    LaunchedEffect(fallbackCenter) {
+    LaunchedEffect(fallbackCenter, karte.map) {
         val f = fallbackCenter ?: return@LaunchedEffect
+        if (karte.map == null) return@LaunchedEffect
         delay(FALLBACK_WAIT_MS)
         if (!centered) {
-            mapView.controller.setZoom(fallbackZoom)
-            mapView.controller.setCenter(GeoPoint(f.lat, f.lon))
+            karte.springe(f.lat, f.lon, fallbackZoom)
             centered = true
             onFallback = true
         }
     }
-    val line = remember(mapView) {
-        Polyline(mapView).apply {
-            outlinePaint.color = Color.parseColor("#1E88E5")
-            outlinePaint.strokeWidth = 9f
+    DisposableEffect(onUserPan) {
+        karte.beimZiehen = {
+            onUserPan()
+            onFallback = false
         }
-    }
-    // Richtungspfeil statt Stecknadel: er dreht sich in Fahrtrichtung, also muss er um
-    // seinen Mittelpunkt hängen, eine Nadel mit Spitze unten würde beim Drehen wandern.
-    val marker = remember(mapView) {
-        Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = ContextCompat.getDrawable(context, positionIcon)
-        }
-    }
-    // Wechselt Fahrzeug oder Einstellung, wechselt das Symbol gleich mit.
-    LaunchedEffect(positionIcon) {
-        marker.icon = ContextCompat.getDrawable(context, positionIcon)
-        mapView.invalidate()
-    }
-    // Zwei Linien, weil zwei verschiedene Dinge gemeint sind: gestrichelt, wo man selbst
-    // navigiert (Anfahrt und Auslauf), durchgezogen entlang des Fahrwassers.
-    val navLine = remember(mapView) {
-        Polyline(mapView).apply {
-            outlinePaint.color = Color.parseColor("#FF6D00")
-            outlinePaint.strokeWidth = 8f
-            outlinePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 12f), 0f)
-            // Die Linie verschluckt keinen Tipp. Ohne eigenen Zuhörer ruft osmdroid
-            // `onClickDefault`, öffnet ein Fenster mit dem Titel der Linie und meldet den
-            // Tipp als verbraucht. Die Linien werden nach den Hindernissen eingehängt und
-            // liegen genau über der Schleuse, wer die antippen wollte, bekam die Route.
-            // Sie haben ohnehin nichts zu sagen; `false` reicht den Tipp weiter.
-            setOnClickListener { _, _, _ -> false }
-        }
-    }
-    val navWaterLine = remember(mapView) {
-        Polyline(mapView).apply {
-            outlinePaint.color = Color.parseColor("#FF6D00")
-            outlinePaint.strokeWidth = 9f
-            setOnClickListener { _, _, _ -> false }
-        }
-    }
-    // Die Fließrichtung ganz unten, gleich über den Kartenkacheln: Sie ist Hintergrund.
-    // Route, Spur und Hindernisse werden danach eingehängt und liegen damit darüber.
-    val flowOverlay = remember(mapView) {
-        FlowOverlay(context.resources.displayMetrics.density).also {
-            mapView.overlays.add(0, it)
-        }
-    }
-    LaunchedEffect(flowRivers) {
-        flowOverlay.rivers = flowRivers
-        mapView.invalidate()
+        onDispose { }
     }
 
-    // Gesperrte Abschnitte, rot und etwas dicker als die Route, sie liegen darüber und
-    // sollen auch dann zu sehen sein, wenn sie kurz sind. Mehrere, weil ein Bootsverbot
-    // die Strecke an mehreren Stellen treffen kann.
-    val navBlockedLines = remember(mapView) { mutableListOf<Polyline>() }
-    val navPortageLines = remember(mapView) { mutableListOf<Polyline>() }
-    // Zielfahne; der Fuß der Stange sitzt auf dem Zielpunkt.
-    val navMarker = remember(mapView) {
-        Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_LEFT, Marker.ANCHOR_BOTTOM)
-            icon = ContextCompat.getDrawable(context, R.drawable.ic_dest_flag)
-        }
-    }
-    val bubbleMarker = remember(mapView) {
-        Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = ContextCompat.getDrawable(context, R.drawable.ic_track_dot)
-            infoWindow = TrackInfoWindow(mapView)
-        }
-    }
-    // Ein Overlay für den Regen, eines für die Blitze, jeweils EIN Bild für den
-    // ganzen Ausschnitt statt zwanzig Kacheln (siehe RadarImage.kt).
-    val radarOverlay = remember(mapView) { RadarImageOverlay(RADAR_ALPHA) }
-    val lightningOverlay = remember(mapView) { RadarImageOverlay() }
+    /* ---------------------------- Radar und Blitze ---------------------------- */
 
     var lightningPng by remember { mutableStateOf<ByteArray?>(null) }
     // Zähler für das *Darstellungsfenster*. Steigt, wenn sich der Blick so weit geändert
@@ -319,89 +202,42 @@ fun OsmMap(
     // Fertig gerechnete Frames für das aktuelle Fenster, mit der Fläche, auf der sie
     // sitzen. Ohne den Zwischenspeicher wird bei jedem Wechsel neu interpoliert, beim
     // Schieben des Reglers reiht sich das auf und ruckelt.
-    val renderedFrames = remember(radarRunKey) {
-        mutableMapOf<Int, Triple<Int, android.graphics.Bitmap, org.osmdroid.util.BoundingBox>>()
-    }
-    // Welcher Frame gerade als Bild im Overlay liegt (-1 = keiner), zu welchem Fenster und
-    // zu welchem Lauf. Ohne den Lauf blieb nach einem neuen Lauf das alte Bild stehen,
-    // solange man nicht weiterschob: Gleicher Frame, gleiches Fenster, also nichts zu tun.
+    val renderedFrames = remember(radarRunKey) { mutableMapOf<Int, Triple<Int, Bitmap, GeoBox>>() }
+    // Welcher Frame gerade auf der Karte liegt (-1 = keiner), zu welchem Fenster, Lauf und
+    // Stil. Fehlt eines davon, bliebe nach dessen Wechsel das alte Bild stehen oder gar keins.
     var shownFrame by remember { mutableIntStateOf(-1) }
     var shownEpoch by remember { mutableIntStateOf(-1) }
     var shownRun by remember { mutableLongStateOf(0L) }
+    var shownStil by remember { mutableStateOf<Style?>(null) }
     var lightningArea by remember { mutableStateOf<MercatorBox?>(null) }
 
-    DisposableEffect(Unit) {
-        mapView.onResume()
-        onDispose {
-            mapView.onPause()
-            mapView.onDetach()
-        }
+    fun zeigeRadar(idx: Int, run: Long, bild: Bitmap, box: GeoBox) {
+        karte.flaechenbild(EBENE_RADAR, bild, box, RADAR_ALPHA / 255f)
+        shownFrame = idx
+        shownEpoch = windowEpoch
+        shownRun = run
+        shownStil = karte.stil
     }
 
-    // Overlays ein-/aushängen.
-    DisposableEffect(showRadar) {
-        if (showRadar) {
-            if (!mapView.overlays.contains(radarOverlay)) mapView.overlays.add(0, radarOverlay)
-        } else {
-            mapView.overlays.remove(radarOverlay)
-            radarOverlay.setImage(null, null)
-            shownFrame = -1
-            shownEpoch = -1
-        }
-        mapView.invalidate()
-        onDispose { }
-    }
-
-    DisposableEffect(showSeamarks) {
-        if (showSeamarks) {
-            if (!mapView.overlays.contains(seamarkOverlay)) {
-                var at = 0
-                if (mapView.overlays.contains(radarOverlay)) at++
-                if (mapView.overlays.contains(lightningOverlay)) at++
-                mapView.overlays.add(at.coerceAtMost(mapView.overlays.size), seamarkOverlay)
-            }
-        } else {
-            mapView.overlays.remove(seamarkOverlay)
-        }
-        mapView.invalidate()
-        onDispose { }
-    }
-
-    DisposableEffect(showLightning) {
-        if (showLightning) {
-            if (!mapView.overlays.contains(lightningOverlay)) {
-                val at = if (mapView.overlays.contains(radarOverlay)) 1 else 0
-                mapView.overlays.add(at, lightningOverlay)
-            }
-        } else {
-            mapView.overlays.remove(lightningOverlay)
-            lightningOverlay.setImage(null, null)
-        }
-        mapView.invalidate()
-        onDispose { }
-    }
-
-    val followState = rememberUpdatedState(follow)
     val viewportListener = rememberUpdatedState(onViewport)
-    LaunchedEffect(mapView) {
-        while (!awaitMapReady(mapView) { centered }) delay(500)
-        var lastBox: org.osmdroid.util.BoundingBox? = null
+    LaunchedEffect(karte) {
+        while (!awaitMapReady(karte) { centered }) delay(500)
+        var lastBox: GeoBox? = null
         var lastZoom = Double.NaN
         while (true) {
             val cb = viewportListener.value
-            if (cb != null) {
-                val box = runCatching { mapView.boundingBox }.getOrNull()
-                val zoom = mapView.zoomLevelDouble
-                if (box != null && box.latitudeSpan > 0) {
-                    val moved = lastBox == null ||
-                        kotlin.math.abs(zoom - lastZoom) >= 0.5 ||
-                        !lastBox!!.contains(box.latNorth, box.lonEast) ||
-                        !lastBox!!.contains(box.latSouth, box.lonWest)
-                    if (moved) {
-                        lastBox = box
-                        lastZoom = zoom
-                        cb(box, zoom)
-                    }
+            val box = karte.ausschnitt()
+            if (cb != null && box != null) {
+                val zoom = karte.zoom
+                // Der Zoom ist stufenlos: Auch wer langsam über eine ganze Stufe zieht, soll
+                // die Zeichen bekommen, die ab dort erscheinen.
+                val moved = lastBox?.contains(box) != true ||
+                    kotlin.math.abs(zoom - lastZoom) >= 0.5 ||
+                    kotlin.math.floor(zoom) != kotlin.math.floor(lastZoom)
+                if (moved) {
+                    lastBox = box
+                    lastZoom = zoom
+                    cb(box, zoom)
                 }
             }
             delay(700)
@@ -412,10 +248,14 @@ fun OsmMap(
     // herangeht → neu rechnen. Geholt wird dabei nichts: die Bilder decken ohnehin
     // das ganze Gebiet ab.
     LaunchedEffect(showRadar) {
-        if (!showRadar) return@LaunchedEffect
-        while (!awaitMapReady(mapView) { centered }) delay(500)
-        while (showRadar) {
-            val now = runCatching { mapView.boundingBox.toMercator() }.getOrNull()
+        if (!showRadar) {
+            karte.flaechenbild(EBENE_RADAR, null, null, 0f)
+            shownFrame = -1
+            return@LaunchedEffect
+        }
+        while (!awaitMapReady(karte) { centered }) delay(500)
+        while (true) {
+            val now = karte.ausschnitt()?.toMercator()
             if (now != null) {
                 val w = renderWindow
                 // Verglichen wird gegen das unbeschnittene Fenster. Gegen das auf das
@@ -454,28 +294,24 @@ fun OsmMap(
     // Blitze (nur Ist-Zeit).
     LaunchedEffect(showLightning, windowEpoch) {
         if (!showLightning) { lightningPng = null; return@LaunchedEffect }
-        while (!awaitMapReady(mapView) { centered }) delay(500)
-        val view = runCatching { mapView.boundingBox.toMercator() }.getOrNull() ?: return@LaunchedEffect
+        while (!awaitMapReady(karte) { centered }) delay(500)
+        val view = karte.ausschnitt()?.toMercator() ?: return@LaunchedEffect
         val area = view.expand(RADAR_PAD).clampToWorld()
-        val px = radarPixels(area, area.toBoundingBox().centerLatitude)
+        val px = radarPixels(area, area.toGeoBox().centerLat)
         lightningArea = area
         lightningPng = withContext(Dispatchers.IO) {
             fetchRadarPng(DWD_LIGHTNING_LAYER, null, area, px.first, px.second)
         }
     }
 
-    // Nur den gezeigten Frame aufbereiten und das alte Bild danach freigeben. Fehlt der
-    // Frame noch, bleibt das bisherige Bild stehen, sonst blinkt die Schleife leer. Weil
-    // Bild und Fläche zusammengehören, werden sie immer gemeinsam gesetzt: getrennt zeigt
-    // das Overlay zwischendurch das alte Bild auf der neuen Fläche und springt.
-    // Neu angestoßen wird nur, wenn der gezeigte Frame ankommt, nicht bei jedem anderen.
-    // Sonst brach jeder ankommende Frame das Rechnen des ersten ab, und „jetzt" erschien
-    // erst, wenn das Laden zur Ruhe kam.
+    // Fehlt der gezeigte Frame noch, bleibt das bisherige Bild stehen, sonst blinkt die
+    // Schleife leer. Neu angestoßen wird nur, wenn der gezeigte Frame ankommt, nicht bei jedem
+    // anderen: Sonst brach jeder ankommende Frame das Rechnen des ersten ab.
     val shownReady = radarGrids.containsKey(radarFrameIndex)
-    LaunchedEffect(showRadar, radarFrameIndex, shownReady, windowEpoch, radarRunKey) {
-        if (!showRadar || radarFrameCount == 0) { shownFrame = -1; return@LaunchedEffect }
+    LaunchedEffect(showRadar, radarFrameIndex, shownReady, windowEpoch, radarRunKey, stil) {
+        if (!showRadar || radarFrameCount == 0 || stil == null) return@LaunchedEffect
         val idx = radarFrameIndex.coerceIn(0, radarFrameCount - 1)
-        if (idx == shownFrame && shownEpoch == windowEpoch && shownRun == radarRunKey && radarOverlay.image != null) {
+        if (idx == shownFrame && shownEpoch == windowEpoch && shownRun == radarRunKey && shownStil === stil) {
             return@LaunchedEffect
         }
         val window = renderWindow ?: return@LaunchedEffect
@@ -483,11 +319,7 @@ fun OsmMap(
         // Schon gerechnet? Dann sofort zeigen, ohne Umweg über einen Hintergrundlauf,
         // damit das Durchschieben des Reglers unmittelbar folgt.
         renderedFrames[idx]?.takeIf { it.first == windowEpoch }?.let { (_, bmp, box) ->
-            radarOverlay.setImage(bmp, box)
-            shownFrame = idx
-            shownEpoch = windowEpoch
-            shownRun = radarRunKey
-            mapView.invalidate()
+            zeigeRadar(idx, radarRunKey, bmp, box)
             return@LaunchedEffect
         }
 
@@ -496,308 +328,159 @@ fun OsmMap(
         val made = withContext(Dispatchers.Default) { buildFrame(grid, window) } ?: return@LaunchedEffect
         renderedFrames[idx] = Triple(windowEpoch, made.first, made.second)
         trimRendered(renderedFrames, idx)
-        radarOverlay.setImage(made.first, made.second)
-        shownFrame = idx
-        shownEpoch = windowEpoch
-        shownRun = run
-        mapView.invalidate()
+        zeigeRadar(idx, run, made.first, made.second)
     }
 
-    LaunchedEffect(lightningPng) {
+    LaunchedEffect(lightningPng, stil) {
         val bmp = lightningPng?.let { withContext(Dispatchers.Default) { decodeRadar(it) } }
-        lightningOverlay.setImage(bmp, lightningArea?.toBoundingBox())
-        mapView.invalidate()
+        karte.flaechenbild(EBENE_BLITZE, bmp, lightningArea?.toGeoBox(), 1f)
     }
 
-    val signMarkers = remember(mapView) { mutableListOf<Marker>() }
-    // Schleusen und Wehre als eigene Marker; Wehre in Rot, weil sie meist das Ende sind.
-    val obstacleMarkers = remember(mapView) { mutableListOf<Marker>() }
-    // Pegel und Schifffahrtsmeldungen der WSV.
-    val waterMarkers = remember(mapView) { mutableListOf<Marker>() }
+    /* ---------------------------- Linien und Symbole ---------------------------- */
 
-    /**
-     * Symbole über alle Linien. osmdroid zeichnet in der Reihenfolge des Einhängens, und
-     * die Linien kommen oft später: die Route erst nach dem Rechnen, der Track mit dem
-     * zweiten Punkt, Umtragen und Sperren bei jeder neuen Entfernung. Danach lagen
-     * Schleusen und Brückenhöhen unter der Linie. Also nach jeder Linie wieder nach oben.
-     */
-    fun symboleNachOben() {
-        // Die Seezeichen über die Linien. Sonst deckt die Route das Schild mit der
-        // Brückenhöhe zu, und bei eingeschalteten Seezeichen zeichnen wir an Brücken kein
-        // eigenes mehr. Der Positionspfeil bleibt darüber.
-        if (mapView.overlays.remove(seamarkOverlay)) {
-            val nachLinien = mapView.overlays.indexOfLast { it is Polyline } + 1
-            mapView.overlays.add(nachLinien, seamarkOverlay)
-            val pfeil = mapView.overlays.indexOf(marker)
-            if (pfeil in 0 until nachLinien) {
-                mapView.overlays.remove(marker)
-                mapView.overlays.add(mapView.overlays.indexOf(seamarkOverlay) + 1, marker)
-            }
-        }
-        // Pegel und Meldungen zuoberst: Sie tragen ihre Auskunft sichtbar, die Brücke darunter
-        // ist bei eingeschalteten Seezeichen nur eine unsichtbare Fläche und fing sonst den
-        // Tipp auf das Pegelschild ab.
-        (signMarkers + obstacleMarkers + waterMarkers).forEach {
-            mapView.overlays.remove(it)
-            mapView.overlays.add(it)
-        }
+    LaunchedEffect(stil, showSeamarks) { karte.sichtbar(EBENE_SEEZEICHEN, showSeamarks) }
+
+    LaunchedEffect(stil, flowRivers) {
+        karte.daten("stroemung", flowRivers.filter { it.size >= 2 }.map { linie(it) })
     }
-    LaunchedEffect(obstacles, onObstacle != null, showSeamarks, obstaclesWithNotices) {
-        obstacleMarkers.forEach { mapView.overlays.remove(it) }
-        obstacleMarkers.clear()
-        obstacles.forEach { o ->
-            val m = Marker(mapView).apply {
-                position = GeoPoint(o.lat, o.lon)
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                val bruecke = o.kind == de.kewl.boatspeedy.nav.ObstacleKind.BRIDGE
-                icon = when {
-                    // Eine Brücke, ein Schild. OpenSeaMap zeichnet die Höhe schon in
-                    // die Kachel; ein eigenes Symbol daneben war doppelt. Dann bleibt nur
-                    // die Fläche zum Antippen.
-                    bruecke && showSeamarks -> seamarkHitArea(context)
-                    // Ohne Seezeichen trägt unser Symbol die Höhe selbst.
-                    bruecke && o.clearanceHeightM != null -> bridgeHeightDrawable(context, o.clearanceHeightM)
-                    else -> ContextCompat.getDrawable(
-                        context,
-                        when (o.kind) {
-                            de.kewl.boatspeedy.nav.ObstacleKind.WEIR,
-                            de.kewl.boatspeedy.nav.ObstacleKind.DAM,
-                            -> R.drawable.ic_marker_weir
-                            de.kewl.boatspeedy.nav.ObstacleKind.BRIDGE -> R.drawable.ic_marker_bridge
-                            de.kewl.boatspeedy.nav.ObstacleKind.LANDING -> R.drawable.ic_marker_landing
-                            de.kewl.boatspeedy.nav.ObstacleKind.POWER -> R.drawable.ic_marker_power
-                            else -> R.drawable.ic_marker_lock
-                        },
-                    )
+
+    LaunchedEffect(stil, points) {
+        karte.daten(
+            "spur",
+            if (points.size < 2) emptyList()
+            else listOf(linie(points.map { LatLon(it.lat, it.lon) }, "farbe" to "#1E88E5", "breite" to 9f / dichte)),
+        )
+    }
+
+    // Die Zielfahne und der Start einer geplanten Strecke: Ohne ihn sieht man der Strecke
+    // nicht an, worauf sie sich bezieht.
+    LaunchedEffect(stil, navPath.lastOrNull(), planStart) {
+        val fahne = karte.symbol(R.drawable.ic_dest_flag)
+        karte.daten(
+            "fahnen",
+            listOfNotNull(
+                navPath.takeIf { it.size >= 2 }?.last()?.let {
+                    punkt(it.lat, it.lon, fahne, "anker" to "bottom-left", "deckung" to 1f)
+                },
+                planStart?.let { punkt(it.lat, it.lon, fahne, "anker" to "bottom", "deckung" to 0.75f) },
+            ),
+        )
+    }
+
+    // Gestrichelt, wo man selbst navigiert (Anfahrt und Auslauf), durchgezogen entlang des
+    // Fahrwassers. Darüber rot das Bootsverbot und grün gestrichelt das Umtragen.
+    LaunchedEffect(stil, navPath, navWaterPath, navBlockedPaths, navPortagePaths) {
+        val wege = listOf("frei" to navPath, "fahrwasser" to navWaterPath) +
+            navBlockedPaths.map { "gesperrt" to it } + navPortagePaths.map { "umtragen" to it }
+        karte.daten("route", wege.filter { it.second.size >= 2 }.map { (art, zug) -> linie(zug, "art" to art) })
+    }
+
+    // Die Kacheln zeichnen das Geschwindigkeitsschild leer, unseres liegt darauf und trägt die Zahl.
+    LaunchedEffect(stil, speedSigns, showSeamarks) {
+        karte.daten(
+            "schilder",
+            if (!showSeamarks) emptyList()
+            else speedSigns.map { z -> punkt(z.lat, z.lon, karte.symbol("tempo-${z.kmh}") { speedSignDrawable(context, z.kmh) }) },
+        )
+    }
+
+    LaunchedEffect(stil, obstacles, showSeamarks) {
+        karte.daten(
+            "hindernisse",
+            obstacles.mapNotNull { o ->
+                val bild = when (o.kind) {
+                    // Eine Brücke, ein Schild: OpenSeaMap zeichnet die Höhe schon in die Kachel.
+                    // Antippen lässt sich die Brücke trotzdem.
+                    ObstacleKind.BRIDGE -> when {
+                        showSeamarks -> return@mapNotNull null
+                        o.clearanceHeightM != null ->
+                            karte.symbol("hoehe-${o.clearanceHeightM}") { bridgeHeightDrawable(context, o.clearanceHeightM) }
+                        else -> karte.symbol(R.drawable.ic_marker_bridge)
+                    }
+                    ObstacleKind.WEIR, ObstacleKind.DAM -> karte.symbol(R.drawable.ic_marker_weir)
+                    ObstacleKind.LANDING -> karte.symbol(R.drawable.ic_marker_landing)
+                    ObstacleKind.POWER -> karte.symbol(R.drawable.ic_marker_power)
+                    else -> karte.symbol(R.drawable.ic_marker_lock)
                 }
-                title = o.name
-                // Nur was zu sagen hat, wird antippbar. Ein Tor ohne Merkmale würde nur
-                // eine leere Blase öffnen und den Eindruck erwecken, es sei etwas kaputt.
-                if (onObstacle != null && (o.hasInfo || o in obstaclesWithNotices)) {
-                    setOnMarkerClickListener { _, _ -> onObstacle(o); true }
-                } else {
-                    setOnMarkerClickListener { _, _ -> false }
-                }
-            }
-            obstacleMarkers.add(m)
-            mapView.overlays.add(m)
-        }
-        // Auch beim Umschalten der Seezeichen: Deren Ebene kommt dabei ganz nach unten
-        // und muss wieder über die Linien.
-        symboleNachOben()
-        mapView.invalidate()
+                punkt(o.lat, o.lon, bild)
+            },
+        )
     }
 
     // Pegel mit ihrem Wasserstand und Meldungen von ELWIS.
-    LaunchedEffect(gauges, notices) {
-        waterMarkers.forEach { mapView.overlays.remove(it) }
-        waterMarkers.clear()
-        gauges.forEach { g ->
-            waterMarkers.add(
-                Marker(mapView).apply {
-                    position = GeoPoint(g.lat, g.lon)
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                    icon = gaugeDrawable(context, g.valueCm, g.level)
-                    title = g.name
-                    setOnMarkerClickListener { _, _ -> onGauge?.invoke(g); onGauge != null }
-                },
-            )
-        }
-        notices.forEach { n ->
-            waterMarkers.add(
-                Marker(mapView).apply {
-                    position = GeoPoint(n.anchor.lat, n.anchor.lon)
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                    icon = ContextCompat.getDrawable(
-                        context,
-                        if (n.isClosure) R.drawable.ic_marker_notice_closed else R.drawable.ic_marker_notice,
-                    )
-                    title = n.places.first().name
-                    setOnMarkerClickListener { _, _ -> onNotice?.invoke(n); onNotice != null }
-                },
-            )
-        }
-        waterMarkers.forEach { mapView.overlays.add(it) }
-        symboleNachOben()
-        mapView.invalidate()
+    LaunchedEffect(stil, gauges, notices) {
+        karte.daten(
+            "meldungen",
+            gauges.map { g ->
+                punkt(g.lat, g.lon, karte.symbol("pegel-${g.level}-${g.valueCm}") { gaugeDrawable(context, g.valueCm, g.level) })
+            } + notices.map { n ->
+                val bild = if (n.isClosure) R.drawable.ic_marker_notice_closed else R.drawable.ic_marker_notice
+                punkt(n.anchor.lat, n.anchor.lon, karte.symbol(bild))
+            },
+        )
     }
 
-    // Der geplante Startpunkt bekommt ein eigenes Zeichen, sonst sieht man der Strecke
-    // nicht an, worauf sie sich bezieht, und wundert sich, warum sie nicht beim Boot
-    // beginnt.
-    val startMarker = remember(mapView) {
-        Marker(mapView).apply {
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            icon = ContextCompat.getDrawable(context, R.drawable.ic_dest_flag)
-            alpha = 0.75f
-        }
-    }
-    DisposableEffect(planStart) {
-        val p = planStart
-        if (p != null) {
-            startMarker.position = GeoPoint(p.lat, p.lon)
-            if (!mapView.overlays.contains(startMarker)) mapView.overlays.add(startMarker)
-        } else {
-            mapView.overlays.remove(startMarker)
-        }
-        mapView.invalidate()
-        onDispose { }
-    }
+    /* ---------------------------- Antippen ---------------------------- */
 
-    /**
-     * Seezeichen zum Antippen. Gezeichnet hat die Kachel von OpenSeaMap das Symbol längst,
-     * hier geht es nur um den Tipp, siehe [SeamarkTapOverlay].
-     *
-     * Wo ein Zeichen steht und was es ist, kommt aus den Kartendaten auf dem Gerät.
-     */
-    val seamarkTap = remember(mapView) { SeamarkTapOverlay(context.resources.displayMetrics.density) }
-    DisposableEffect(seamarks, onSeamark) {
+    // Seezeichen zeichnet die Kachel. Was es ist, steht in den Kartendaten auf dem Gerät.
+    val zeichen = remember(seamarks) {
         // Die Auskunft in der Sprache der App: Deutsch nur, wenn die App deutsch spricht.
         val englisch = context.resources.configuration.locales[0].language != "de"
-        val list = seamarks.mapNotNull { poi ->
-            de.kewl.boatspeedy.nav.SeamarkSource.describe(poi.tags, englisch)?.let { info ->
-                Triple(GeoPoint(poi.lat, poi.lon), info, poi.tags["seamark:type"].orEmpty())
-            }
-        }
-        seamarkTap.items = list.map { it.first to it.second }
-        seamarkTap.types = list.map { it.third }
-        seamarkTap.onTap = onSeamark
-        if (!mapView.overlays.contains(seamarkTap)) mapView.overlays.add(seamarkTap)
-        // Die Schleuse liegt über den Seezeichen. osmdroid reicht einen Tipp in
-        // umgekehrter Reihenfolge durch die Ebenen, das zuletzt Eingehängte fragt zuerst.
-        // Bei Wettin liegen im Umkreis von 400 m ein Hafen, eine Slipanlage, ein Liegeplatz
-        // und eine Tonne, die fingen den Tipp ab, und die Schleuse war kaum zu treffen.
-        // Was auf der eigenen Route liegt, hat Vorrang vor dem, was daneben steht.
-        symboleNachOben()
-        mapView.invalidate()
-        onDispose { }
-    }
-
-    // Geschwindigkeitszeichen: eigene Marker, weil die Kacheln zwar das Schild zeichnen,
-    // aber die Zahl darin frei lassen. Unsere liegen genau darauf und decken es ab.
-    DisposableEffect(speedSigns, showSeamarks) {
-        signMarkers.forEach { mapView.overlays.remove(it) }
-        signMarkers.clear()
-        if (showSeamarks) {
-            speedSigns.forEach { sign ->
-                val m = Marker(mapView).apply {
-                    position = GeoPoint(sign.lat, sign.lon)
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                    icon = speedSignDrawable(context, sign.kmh)
-                    // Der Tipp geht durch zum Seezeichen darunter und öffnet dessen Auskunft.
-                    setOnMarkerClickListener { _, _ -> false }
-                }
-                signMarkers.add(m)
-                mapView.overlays.add(m)
-            }
-        }
-        mapView.invalidate()
-        onDispose { }
-    }
-
-    // Kurzer Druck fragt nach dem Seezeichen an der Stelle, langer setzt ein Ziel.
-    DisposableEffect(onLongPress, onTap) {
-        val overlay = if (onLongPress == null && onTap == null) null else {
-            org.osmdroid.views.overlay.MapEventsOverlay(
-                object : org.osmdroid.events.MapEventsReceiver {
-                    override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
-                        val cb = onTap ?: return false
-                        p?.let { cb(it.latitude, it.longitude) }
-                        return true
-                    }
-                    override fun longPressHelper(p: GeoPoint?): Boolean {
-                        val cb = onLongPress ?: return false
-                        p?.let { cb(it.latitude, it.longitude) }
-                        return true
-                    }
-                },
-            ).also { mapView.overlays.add(it) }
-        }
-        onDispose { overlay?.let { mapView.overlays.remove(it) } }
-    }
-
-    // Weg zum Ziel zeichnen.
-    LaunchedEffect(navPath, navWaterPath, navBlockedPaths, navPortagePaths) {
-        if (navPath.size >= 2) {
-            navLine.setPoints(navPath.map { GeoPoint(it.lat, it.lon) })
-            if (!mapView.overlays.contains(navLine)) mapView.overlays.add(navLine)
-            navMarker.position = GeoPoint(navPath.last().lat, navPath.last().lon)
-            if (!mapView.overlays.contains(navMarker)) mapView.overlays.add(navMarker)
-        } else {
-            mapView.overlays.remove(navLine)
-            mapView.overlays.remove(navMarker)
-        }
-        if (navWaterPath.size >= 2) {
-            navWaterLine.setPoints(navWaterPath.map { GeoPoint(it.lat, it.lon) })
-            if (!mapView.overlays.contains(navWaterLine)) mapView.overlays.add(navWaterLine)
-        } else {
-            mapView.overlays.remove(navWaterLine)
-        }
-
-        // Erst die alten roten Linien weg, dann die neuen. Wiederverwenden wäre Buchhaltung
-        // über wechselnde Anzahlen; es sind wenige, und sie entstehen nur beim Rechnen
-        // einer Route, nicht bei jedem Bild.
-        navBlockedLines.forEach { mapView.overlays.remove(it) }
-        navBlockedLines.clear()
-        for (zug in navBlockedPaths) {
-            if (zug.size < 2) continue
-            val linie = Polyline(mapView).apply {
-                outlinePaint.color = Color.parseColor("#D32F2F")
-                outlinePaint.strokeWidth = 11f
-                setOnClickListener { _, _, _ -> false }
-                setPoints(zug.map { GeoPoint(it.lat, it.lon) })
-            }
-            navBlockedLines.add(linie)
-            mapView.overlays.add(linie)
-        }
-
-        // Umtragen wird gestrichelt gezeichnet: Dort fährt niemand, dort geht man.
-        navPortageLines.forEach { mapView.overlays.remove(it) }
-        navPortageLines.clear()
-        for (zug in navPortagePaths) {
-            if (zug.size < 2) continue
-            val linie = Polyline(mapView).apply {
-                outlinePaint.color = Color.parseColor("#2E7D32")
-                outlinePaint.strokeWidth = 9f
-                outlinePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(14f, 10f), 0f)
-                setOnClickListener { _, _, _ -> false }
-                setPoints(zug.map { GeoPoint(it.lat, it.lon) })
-            }
-            navPortageLines.add(linie)
-            mapView.overlays.add(linie)
-        }
-        symboleNachOben()
-        mapView.invalidate()
-    }
-
-    // Nutzer-Schwenk erkennen (→ Folgen aussetzen).
-    LaunchedEffect(interactive) {
-        if (interactive) {
-            mapView.setOnTouchListener { _, ev ->
-                if (ev.actionMasked == MotionEvent.ACTION_MOVE) {
-                    onPan.value()
-                    onFallback = false
-                }
-                false
-            }
+        seamarks.mapNotNull { poi ->
+            SeamarkSource.describe(poi.tags, englisch)?.let { Triple(LatLon(poi.lat, poi.lon), it, poi.tags["seamark:type"]) }
         }
     }
+    var blase by remember { mutableStateOf<Pair<LatLon, String>?>(null) }
 
-    // Track antippen → gleiche Sprechblase wie bei den Trips.
-    LaunchedEffect(bubbleText) {
+    /**
+     * Wem gilt der Tipp? Dem nächsten Pegel, Bauwerk oder der nächsten Meldung, danach erst den
+     * Seezeichen: An einer Schleuse liegen oft Hafen, Slip und Tonne und fingen ihn sonst ab.
+     */
+    val getippt = fun(ort: LatLng) {
+        val tipp = karte.aufSchirm(ort.latitude, ort.longitude) ?: return
+        val radius = TIPP_SYMBOL_DP * dichte
+        fun suche(orte: List<LatLon>, r: Float = radius, nachrangig: (Int) -> Boolean = { false }) =
+            treffer(tipp.x, tipp.y, karte.aufSchirm(orte), r, nachrangig)
+
+        // Nur was zu sagen hat, ist antippbar. Ein Tor ohne Merkmale öffnete ein leeres Fenster.
+        val ziele = ArrayList<Pair<LatLon, () -> Unit>>()
+        if (onGauge != null) gauges.forEach { g -> ziele += LatLon(g.lat, g.lon) to { onGauge(g) } }
+        if (onNotice != null) notices.forEach { n -> ziele += LatLon(n.anchor.lat, n.anchor.lon) to { onNotice(n) } }
+        if (onObstacle != null) obstacles.forEach { o ->
+            if (o.hasInfo || o in obstaclesWithNotices) ziele += LatLon(o.lat, o.lon) to { onObstacle(o) }
+        }
+        val i = suche(ziele.map { it.first })
+        if (i >= 0) return ziele[i].second()
+
+        if (onSeamark != null) {
+            val z = suche(zeichen.map { it.first }, TIPP_SEEZEICHEN_DP * dichte) { zeichen[it].third in NEBENZEICHEN }
+            if (z >= 0) return onSeamark(zeichen[z].second)
+        }
         if (bubbleText != null) {
-            line.setOnClickListener { _, _, eventPos ->
-                nearestPoint(pointsState.value, eventPos)?.let { p ->
-                    bubbleMarker.position = GeoPoint(p.lat, p.lon)
-                    bubbleMarker.title = bubbleText(p)
-                    if (!mapView.overlays.contains(bubbleMarker)) mapView.overlays.add(bubbleMarker)
-                    bubbleMarker.showInfoWindow()
-                    mapView.invalidate()
-                }
-                true
+            karte.spurpunkt(points, tipp, dichte)?.let {
+                blase = LatLon(it.lat, it.lon) to bubbleText(it)
+                return
             }
         }
+        onTap?.invoke(ort.latitude, ort.longitude)
     }
+    val beimTippen = rememberUpdatedState(getippt)
+    val beimHalten = rememberUpdatedState(onLongPress)
+    DisposableEffect(karte.map) {
+        val m = karte.map
+        val kurz = MapLibreMap.OnMapClickListener { beimTippen.value(it); true }
+        val lang = MapLibreMap.OnMapLongClickListener { beimHalten.value?.invoke(it.latitude, it.longitude); true }
+        if (interactive) {
+            m?.addOnMapClickListener(kurz)
+            m?.addOnMapLongClickListener(lang)
+        }
+        onDispose {
+            m?.removeOnMapClickListener(kurz)
+            m?.removeOnMapLongClickListener(lang)
+        }
+    }
+
+    /* ---------------------------- Position und Kamera ---------------------------- */
 
     /**
      * Der Marker gleitet, statt von Fix zu Fix zu wandern.
@@ -808,100 +491,103 @@ fun OsmMap(
      *
      * Gezeichnet wird im Takt des Bildschirms, nicht in einer festen 16-ms-Schleife.
      */
-    val reckoner = remember(mapView) { DeadReckoner() }
+    val reckoner = remember { DeadReckoner() }
 
-    LaunchedEffect(focus?.key) {
+    LaunchedEffect(focus?.key, karte.map != null) {
         val f = focus ?: return@LaunchedEffect
-        mapView.controller.animateTo(
-            GeoPoint(f.lat, f.lon),
-            maxOf(mapView.zoomLevelDouble, FOCUS_ZOOM),
-            600L,
-        )
+        karte.fahre(f.lat, f.lon, maxOf(karte.zoom, FOCUS_ZOOM))
     }
     LaunchedEffect(recenterKey) {
         if (recenterKey <= 0) return@LaunchedEffect
         val la = reckoner.lat ?: currentLat ?: return@LaunchedEffect
         val lo = reckoner.lon ?: currentLon ?: return@LaunchedEffect
-        mapView.controller.animateTo(GeoPoint(la, lo), mapView.zoomLevelDouble, 600L)
+        karte.fahre(la, lo, karte.zoom)
     }
     LaunchedEffect(currentLat, currentLon, courseDeg, speedMs) {
         if (currentLat == null || currentLon == null) return@LaunchedEffect
         reckoner.onFix(currentLat, currentLon, courseDeg, speedMs, System.currentTimeMillis())
     }
 
-    /**
-     * Wohin die Karte gedreht sein soll. Bei „Fahrtrichtung oben" gegen den Kurs, sonst
-     * Norden.
-     *
-     * Genommen wird der geglättete Kurs aus [DeadReckoner], nicht der rohe aus dem
-     * GPS. Der kommt einmal je Sekunde und sprang die Karte in Stufen weiter, genau das
-     * Stocken, das beim Marker längst behoben war.
-     */
-    fun sollDrehung(): Float {
-        if (orientation != de.kewl.boatspeedy.data.MapOrientation.COURSE) return 0f
-        // Solange die Koppelnavigation noch keine Position hat, steht ihr Kurs auf null,
-        // die Karte bliebe nach Norden ausgerichtet, und zwischen den beiden Einstellungen
-        // wäre kein Unterschied zu sehen. Bis dahin zählt der rohe Kurs aus dem GPS.
-        val kurs = if (reckoner.lat != null) reckoner.headingDeg else courseDeg ?: return 0f
-        return -kurs
+    // Das Boot ist eine eigene Ebene: Sie wechselt im selben Bild wie die Kamera. Als
+    // gewöhnliches Symbol käme es ein, zwei Bilder später an und zitterte beim Folgen.
+    var boot by remember { mutableStateOf<LocationIndicatorLayer?>(null) }
+    LaunchedEffect(stil, positionIcon) {
+        val s = stil
+        if (s == null) { boot = null; return@LaunchedEffect }
+        ContextCompat.getDrawable(context, positionIcon)?.let { s.addImage("boot", it.alsBild(context)) }
+        boot = s.getLayerAs<LocationIndicatorLayer>("boot") ?: LocationIndicatorLayer("boot").also {
+            it.setLocationTransition(TransitionOptions(0, 0))
+            it.setBearingTransition(TransitionOptions(0, 0))
+            it.setProperties(
+                LocationPropertyFactory.bearingImage("boot"),
+                LocationPropertyFactory.bearingImageSize(1f),
+                LocationPropertyFactory.accuracyRadius(0f),
+                LocationPropertyFactory.visibility("none"),
+            )
+            s.addLayer(it)
+        }
     }
 
     /**
-     * Setzt Position, Kartendrehung und Pfeilrichtung in einem Zug.
+     * Wohin oben auf der Karte zeigt: in Fahrtrichtung oder nach Norden.
      *
-     * Der Pfeil hängt an der Kartendrehung. osmdroid dreht die Zeichenfläche um die
-     * Ausrichtung der Karte und rechnet sie bei einem Marker wieder heraus
-     * (`-Ausrichtung - Peilung`), sodass am Ende schlicht `-Peilung` auf dem Schirm steht.
-     * Bei „Norden oben" stimmte das. Bei gedrehter Karte zeigte der Pfeil weiter in die
-     * Himmelsrichtung, während sich alles andere darunter drehte, er schien in einer
-     * beliebigen Richtung festzuhängen. Gewollt ist: Schirmwinkel = Kurs + Kartendrehung,
-     * also senkrecht nach oben, sobald die Karte der Fahrt folgt.
+     * Genommen wird der geglättete Kurs aus [DeadReckoner], der rohe kommt einmal je Sekunde
+     * und drehte die Karte in Stufen. Solange es noch keine Schätzung gibt, zählt der rohe.
      */
-    fun male() {
-        // Zuerst drehen, dann den Marker setzen. Andersherum stand der Ausstieg
-        // „noch keine Schätzung vorhanden" vor der Drehung, und die Karte blieb nach
-        // Norden stehen, obwohl der Kurs längst bekannt war.
-        val drehung = sollDrehung()
-        if (mapView.mapOrientation != drehung) {
-            // Ohne Layoutlauf. `mapOrientation = x` ruft in osmdroid requestLayout()
-            // *und* invalidate(). Bei jedem Bild neu vermessen zu lassen, die Kartenansicht
-            // steckt in einer eingebetteten Android-Ansicht, das zieht den ganzen Baum mit,
-            // war das Stocken beim Drehen. Die zweistellige Fassung setzt nur den Wert; das
-            // Neuzeichnen stoßen wir unten selbst an, und die Ausrichtung wird ohnehin erst
-            // beim Zeichnen ausgewertet.
-            mapView.setMapOrientation(drehung, false)
-        }
-        mapRotation?.floatValue = drehung
+    val obenDeg = fun(): Double {
+        if (orientation != de.kewl.boatspeedy.data.MapOrientation.COURSE || currentLat == null) return 0.0
+        return (if (reckoner.lat != null) reckoner.headingDeg else courseDeg ?: 0f).toDouble()
+    }
+
+    /**
+     * Setzt Position, Kartendrehung und Bootsrichtung in einem Zug.
+     *
+     * Ein Wert, keine lokale Funktion: Verweise auf lokale Funktionen gelten als gleich, auch wenn
+     * sie andere Werte sehen, und `rememberUpdatedState` behielte dann die erste Fassung.
+     */
+    val male = fun() {
+        val m = karte.map ?: return
         val la = reckoner.lat
         val lo = reckoner.lon
-        if (la != null && lo != null) {
-            val at = GeoPoint(la, lo)
-            marker.position = at
-            marker.rotation = de.kewl.boatspeedy.nav.markerBearingDeg(reckoner.headingDeg, drehung)
-            if (followState.value && centered) mapView.controller.setCenter(at)
+        if (la != null && lo != null && karte.stil != null) {
+            boot?.setProperties(
+                LocationPropertyFactory.location(arrayOf(la, lo, 0.0)),
+                LocationPropertyFactory.bearing(reckoner.headingDeg.toDouble()),
+                LocationPropertyFactory.visibility("visible"),
+            )
         }
-        mapView.invalidate()
+        val oben = obenDeg()
+        if (!karte.kameraBelegt) {
+            val folgt = follow && centered && la != null && lo != null
+            val gedreht = kotlin.math.abs(de.kewl.boatspeedy.nav.shortestTurn(m.cameraPosition.bearing.toFloat(), oben.toFloat())) > 0.01f
+            if (folgt || gedreht) {
+                m.cameraPosition = CameraPosition.Builder(m.cameraPosition).bearing(oben)
+                    .apply { if (folgt) target(LatLng(la!!, lo!!)) }
+                    .build()
+            }
+        }
+        mapRotation?.floatValue = -m.cameraPosition.bearing.toFloat()
     }
 
-    LaunchedEffect(mapView, currentLat == null, orientation) {
-        if (currentLat == null) {
-            // Ohne Position gibt es keinen Kurs, dann bleibt Norden oben, sonst stünde
-            // die Karte für immer schief, wie der letzte Fix sie hinterlassen hat.
-            if (mapView.mapOrientation != 0f) {
-                mapView.mapOrientation = 0f
-                mapRotation?.floatValue = 0f
-                mapView.invalidate()
-            }
-            return@LaunchedEffect
-        }
+    // Beim Folgen zoomt ein Doppeltipp auf das Boot, sonst auf die Stelle unter dem Finger.
+    LaunchedEffect(karte.map, follow) {
+        karte.kameraBelegt = false
+        karte.map?.uiSettings?.setFocalPoint(
+            if (follow) android.graphics.PointF(karte.view.width / 2f, karte.view.height / 2f).takeIf { it.x > 0f } else null,
+        )
+    }
+
+    val maleJetzt = rememberUpdatedState(male)
+    LaunchedEffect(karte.map, boot, currentLat == null, orientation, follow, centered) {
+        if (karte.map == null) return@LaunchedEffect
+        // Einmal gleich: Wer steht und umschaltet, wartet sonst auf die nächste Messung.
+        maleJetzt.value()
+        if (currentLat == null) return@LaunchedEffect
         var lastNanos = 0L
         while (true) {
-            // Steht alles still, kostet das Zeichnen nur Strom. Dann warten wir auf die
-            // nächste Messung, statt jedes Bild durchzurechnen, nur ein Umschalten der
-            // Ausrichtung wird auch im Stand sofort übernommen.
+            // Steht alles still, kostet das Zeichnen nur Strom.
             if (!reckoner.isBusy(System.currentTimeMillis())) {
                 lastNanos = 0L
-                if (mapView.mapOrientation != sollDrehung()) male()
                 delay(200)
                 continue
             }
@@ -909,46 +595,37 @@ fun OsmMap(
                 val dt = if (lastNanos == 0L) 0.0 else (now - lastNanos) / 1_000_000_000.0
                 lastNanos = now
                 if (dt > 0.0) reckoner.advance(dt, System.currentTimeMillis())
-                male()
+                maleJetzt.value()
             }
         }
     }
 
-    LaunchedEffect(points, currentLat, currentLon, follow) {
-        val geo = points.map { GeoPoint(it.lat, it.lon) }
-        line.setPoints(geo)
-        if (geo.size >= 2) {
-            if (!mapView.overlays.contains(line)) {
-                mapView.overlays.add(line)
-                symboleNachOben()
-            }
-        } else {
-            mapView.overlays.remove(line)
-        }
-
-        // Die Position setzt der Animationslauf oben; hier wird der Marker nur eingehängt.
-        if (currentLat != null && currentLon != null) {
-            if (!mapView.overlays.contains(marker)) mapView.overlays.add(marker)
-        }
-
-        val target = when {
-            currentLat != null && currentLon != null -> GeoPoint(currentLat, currentLon)
-            geo.isNotEmpty() -> geo.last()
-            else -> null
-        }
+    LaunchedEffect(karte.map, points.isEmpty(), currentLat, currentLon) {
+        if (karte.map == null) return@LaunchedEffect
+        val ziel = if (currentLat != null && currentLon != null) LatLon(currentLat, currentLon)
+        else points.lastOrNull()?.let { LatLon(it.lat, it.lon) }
         // Nur das erste Einmitten passiert hier. Danach führt der Bildlauf oben die Karte
-        // an der geglätteten Position nach, zwei Stellen, die zentrieren, kämen sich in
-        // die Quere und ergäben genau das Ruckeln, das wir loswerden wollen.
-        if (target != null && (!centered || onFallback)) {
-            mapView.controller.setZoom(zoom)
-            mapView.controller.setCenter(target)
+        // an der geglätteten Position nach, zwei Stellen kämen sich in die Quere.
+        if (ziel != null && (!centered || onFallback)) {
+            karte.springe(ziel.lat, ziel.lon, zoom)
             centered = true
             onFallback = false
         }
-        mapView.invalidate()
     }
 
-    AndroidView(factory = { mapView }, modifier = modifier)
+    Kartenansicht(karte, modifier, seezeichen = showSeamarks, blase = blase, beimSchliessen = { blase = null })
+}
+
+/** Der Punkt der Spur unter dem Finger, oder null, wenn daneben getippt wurde. */
+internal fun Karte.spurpunkt(points: List<TrackPoint>, tipp: android.graphics.PointF, dichte: Float): TrackPoint? {
+    val ort = map?.projection?.fromScreenLocation(tipp) ?: return null
+    val i = nearestIndex(points, ort.latitude, ort.longitude)
+    if (i < 0) return null
+    val xy = aufSchirm(points.subList(maxOf(0, i - 1), minOf(points.size, i + 2)).map { LatLon(it.lat, it.lon) })
+    val nah = (0 until xy.size / 2 - 1).any {
+        abstandZurStrecke(tipp.x, tipp.y, xy[2 * it], xy[2 * it + 1], xy[2 * it + 2], xy[2 * it + 3]) <= 20 * dichte
+    }
+    return points[i].takeIf { nah }
 }
 
 /** Karte für die Anker-Wache: Ankerpunkt, Radius-Kreis und aktuelle Bootsposition. */
@@ -961,56 +638,66 @@ fun AnchorMap(
     boatLon: Double?,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val mapView = remember {
-        Configuration.getInstance().apply {
-            userAgentValue = context.packageName
-            osmdroidBasePath = File(context.cacheDir, "osmdroid")
-            osmdroidTileCache = File(osmdroidBasePath, "tiles")
-        }
-        MapView(context).apply {
-            setMultiTouchControls(true)
-            setTilesScaledToDpi(true)
-            setZoomRounding(true)
-            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-        }
-    }
-    Kartenfarben(mapView)
-    var centered by remember { mutableStateOf(false) }
-    val boatMarker = remember(mapView) {
-        Marker(mapView).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM) }
-    }
+    val karte = rememberKarte(interaktiv = true)
+    val stil = karte.stil
+    val kreis = remember(anchorLat, anchorLon, radiusM) { kreisUm(anchorLat, anchorLon, radiusM.toDouble()) }
 
-    DisposableEffect(Unit) {
-        mapView.onResume()
-        onDispose { mapView.onPause(); mapView.onDetach() }
+    LaunchedEffect(stil, kreis) {
+        val ring = kreis.map { Point.fromLngLat(it.lon, it.lat) }
+        karte.daten("kreis", listOf(Feature.fromGeometry(Polygon.fromLngLats(listOf(ring)))))
     }
-
-    LaunchedEffect(anchorLat, anchorLon, radiusM, boatLat, boatLon) {
-        mapView.overlays.clear()
-        val center = GeoPoint(anchorLat, anchorLon)
-        val circle = Polygon(mapView).apply {
-            points = Polygon.pointsAsCircle(center, radiusM.toDouble())
-            fillPaint.color = 0x221E88E5
-            outlinePaint.color = Color.parseColor("#1E88E5")
-            outlinePaint.strokeWidth = 4f
-        }
-        mapView.overlays.add(circle)
-        mapView.overlays.add(Marker(mapView).apply { position = center })
-        if (boatLat != null && boatLon != null) {
-            boatMarker.position = GeoPoint(boatLat, boatLon)
-            mapView.overlays.add(boatMarker)
-        }
-        if (!centered) {
-            mapView.post {
-                runCatching { mapView.zoomToWholeLevel(BoundingBox.fromGeoPointsSafe(circle.points), 48) }
-            }
-            centered = true
-        }
-        mapView.invalidate()
+    LaunchedEffect(stil, anchorLat, anchorLon, boatLat, boatLon) {
+        karte.daten("meldungen", listOf(punkt(anchorLat, anchorLon, karte.symbol(R.drawable.ic_marker_anchor))))
+        // Das Boot liegt über dem Anker, sonst sähe man es direkt nach dem Setzen nicht.
+        karte.daten(
+            "fahnen",
+            if (boatLat == null || boatLon == null) emptyList()
+            else listOf(punkt(boatLat, boatLon, karte.symbol(R.drawable.ic_track_dot), "anker" to "center", "deckung" to 1f)),
+        )
     }
+    LaunchedEffect(karte.map) {
+        if (karte.map == null) return@LaunchedEffect
+        while (karte.view.width == 0) delay(50)
+        karte.zeigeBereich(kreis, 48)
+    }
+    Kartenansicht(karte, modifier)
+}
 
-    AndroidView(factory = { mapView }, modifier = modifier)
+/** Ein Kreis als geschlossener Zug aus 72 Punkten. */
+internal fun kreisUm(lat: Double, lon: Double, radiusM: Double): List<LatLon> {
+    val dLat = radiusM / DeadReckoner.M_PER_DEG_LAT
+    val dLon = dLat / kotlin.math.cos(Math.toRadians(lat))
+    return (0..72).map {
+        val w = Math.toRadians(it % 72 * 5.0)
+        LatLon(lat + dLat * kotlin.math.cos(w), lon + dLon * kotlin.math.sin(w))
+    }
+}
+
+/** Bereitet einen Frame für das Fenster auf: den sichtbaren Teil herausrechnen und vergrößern. */
+private fun buildFrame(grid: RadarGrid, window: MercatorBox): Pair<Bitmap, GeoBox>? {
+    val bmp = runCatching { renderRadarWindow(grid, RADAR_AREA_GER, window) }.getOrNull() ?: return null
+    return bmp to renderedWindowBox(RADAR_AREA_GER, window).toGeoBox()
+}
+
+/** So lange wird auf eine Position gewartet, bevor die Karte auf den Ersatzort geht. */
+private const val FALLBACK_WAIT_MS = 1_500L
+
+/** Rand um den sichtbaren Ausschnitt, so viel Schwenk verträgt der Blitz-Abruf. */
+private const val RADAR_PAD = 1.8
+
+/** Rand um das gerechnete Fenster. Ein größeres kostet nur Rechenzeit und Auflösung. */
+private const val RENDER_PAD = 1.4
+
+/**
+ * Wartet, bis die Karte vermessen und auf die Position zentriert ist. Ohne das würde das Radar
+ * für die falsche Fläche gerechnet, und erst die nächste Prüfung holte das Richtige.
+ */
+private suspend fun awaitMapReady(karte: Karte, centered: () -> Boolean): Boolean {
+    repeat(60) { // höchstens ~6 s
+        if (centered() && karte.ausschnitt() != null) return true
+        delay(100)
+    }
+    return false
 }
 
 /**
@@ -1026,42 +713,6 @@ private fun radarPixels(box: MercatorBox, centerLat: Double): Pair<Int, Int> {
     return w to h
 }
 
-/** Bereitet einen Frame für das Fenster auf: den sichtbaren Teil herausrechnen und vergrößern. */
-private fun buildFrame(
-    grid: RadarGrid,
-    window: MercatorBox,
-): Pair<android.graphics.Bitmap, org.osmdroid.util.BoundingBox>? {
-    val bmp = runCatching { renderRadarWindow(grid, RADAR_AREA_GER, window) }.getOrNull() ?: return null
-    return bmp to renderedWindowBox(RADAR_AREA_GER, window).toBoundingBox()
-}
-
-/** So lange wird auf eine Position gewartet, bevor die Karte auf den Ersatzort geht. */
-private const val FALLBACK_WAIT_MS = 1_500L
-
-/** Rand um den sichtbaren Ausschnitt, so viel Schwenk verträgt der Blitz-Abruf. */
-private const val RADAR_PAD = 1.8
-
-/**
- * Rand um das gerechnete Fenster. Kleiner als der Abruf-Rand früher, weil hier nichts
- * mehr geladen wird: ein größeres Fenster kostet nur Rechenzeit und Auflösung.
- */
-private const val RENDER_PAD = 1.4
-
-/**
- * Wartet, bis die Karte vermessen und auf die Position zentriert ist. Ohne das liefert
- * `boundingBox` einen unbrauchbaren Ausschnitt (Größe 0, Mittelpunkt 0/0), das Radar
- * würde für die falsche Fläche geladen und erst die nächste Prüfung holt das Richtige.
- */
-private suspend fun awaitMapReady(map: MapView, centered: () -> Boolean): Boolean {
-    repeat(60) { // höchstens ~6 s
-        val box = runCatching { map.boundingBox }.getOrNull()
-        val span = if (box == null) 0.0 else box.latitudeSpan * box.longitudeSpanWithDateLine
-        if (map.width > 0 && map.height > 0 && centered() && span > 0.0) return true
-        delay(100)
-    }
-    return false
-}
-
 /**
  * Hält den Speicher der geglätteten Frames im Rahmen. Bei einem engen Ausschnitt sind das
  * unter einem Megabyte je Frame und alle einundzwanzig passen bequem hinein; bei einem
@@ -1070,7 +721,7 @@ private suspend fun awaitMapReady(map: MapView, centered: () -> Boolean): Boolea
  * gerade gezeigte.
  */
 private fun trimRendered(
-    cache: MutableMap<Int, Triple<Int, android.graphics.Bitmap, org.osmdroid.util.BoundingBox>>,
+    cache: MutableMap<Int, Triple<Int, Bitmap, GeoBox>>,
     keep: Int,
 ) {
     val budget = 40 * 1024 * 1024
@@ -1081,18 +732,6 @@ private fun trimRendered(
         val victim = order.removeAt(0)
         used -= cache.remove(victim)?.second?.allocationByteCount ?: 0
     }
-}
-
-
-/**
- * Durchsichtige Trefferfläche für ein Seezeichen. Gezeichnet hat das Symbol längst die
- * Kachel von OpenSeaMap, hier geht es nur darum, dass man es treffen kann. Ein Finger
- * ist ungenauer als ein Zeiger, deshalb deutlich größer als das Symbol darunter.
- */
-private fun seamarkHitArea(context: android.content.Context): android.graphics.drawable.Drawable {
-    val px = (36 * context.resources.displayMetrics.density).toInt().coerceAtLeast(28)
-    val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
-    return android.graphics.drawable.BitmapDrawable(context.resources, bmp)
 }
 
 /**

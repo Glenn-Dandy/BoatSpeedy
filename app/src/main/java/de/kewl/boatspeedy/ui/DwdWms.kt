@@ -1,7 +1,5 @@
 package de.kewl.boatspeedy.ui
 
-import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
-import org.osmdroid.util.MapTileIndex
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -14,42 +12,6 @@ const val DWD_LIGHTNING_LAYER = "Blitzdichte" // nur Ist-Zeit (keine Zukunft)
 
 /** Ein Radar-Frame: Zeitpunkt für den WMS, Versatz zu jetzt und die Uhrzeit zum Ablesen. */
 data class RadarFrame(val timeIso: String, val label: String, val clock: String)
-
-/**
- * osmdroid-Kachelquelle, die pro XYZ-Kachel eine DWD-WMS-GetMap-Anfrage baut
- * (EPSG:3857 = die Projektion der OSM-Karte). [time] = ISO-8601 (UTC) oder null = aktuell.
- * Der Zeitwert steckt im Quellennamen, damit osmdroid die Frames getrennt cacht.
- */
-class DwdWmsTileSource(
-    private val layer: String,
-    private val time: String?,
-) : OnlineTileSourceBase(
-    "dwd_${layer}_${time ?: "current"}", 3, 14, 256, ".png",
-    arrayOf("https://maps.dwd.de/geoserver/dwd/wms"),
-) {
-    override fun getTileURLString(pMapTileIndex: Long): String {
-        val z = MapTileIndex.getZoom(pMapTileIndex)
-        val x = MapTileIndex.getX(pMapTileIndex)
-        val y = MapTileIndex.getY(pMapTileIndex)
-        val tile = (2.0 * ORIGIN) / (1 shl z)
-        val minX = -ORIGIN + x * tile
-        val maxX = -ORIGIN + (x + 1) * tile
-        val maxY = ORIGIN - y * tile
-        val minY = ORIGIN - (y + 1) * tile
-        val sb = StringBuilder(baseUrl)
-            .append("?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap")
-            .append("&LAYERS=").append(layer)
-            .append("&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE")
-            .append("&CRS=EPSG:3857&WIDTH=256&HEIGHT=256")
-            .append("&BBOX=").append("$minX,$minY,$maxX,$maxY")
-        if (time != null) sb.append("&TIME=").append(time)
-        return sb.toString()
-    }
-
-    private companion object {
-        const val ORIGIN = 20037508.342789244 // halbe Web-Mercator-Weltbreite
-    }
-}
 
 /** Abstand der Frames: das Raster der RV-Vorhersage (PT5M). */
 const val RADAR_STEP_MIN = 5
