@@ -1,7 +1,9 @@
 package de.kewl.boatspeedy
 
 import de.kewl.boatspeedy.nav.ObstacleKind
+import de.kewl.boatspeedy.nav.SperreArt
 import de.kewl.boatspeedy.nav.WaterRouter
+import de.kewl.boatspeedy.nav.sperrenIn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -125,6 +127,22 @@ class ObstaclesInAreaTest {
                 .filter { it.kind == ObstacleKind.LOCK }
             assertEquals("eine Schleuse, nicht zwei: $locks", 1, locks.size)
             assertEquals("Schleuse Wettin", locks.first().name)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /** Die Linien kommen auch, wenn das Nachbarfeld fehlt, und nur aus dem Blickfeld. */
+    @Test
+    fun `Wehr, Damm und Tor kommen als Linien`() {
+        fun weg(art: String, lat: Double) =
+            """{"type":"way","tags":{"waterway":"$art"},"geometry":[{"lat":$lat,"lon":11.05},{"lat":$lat,"lon":11.06}]}"""
+        val dir = createTempDir("gebiet")
+        try {
+            kachel(dir, "n50e011", listOf(weg("weir", 50.5), weg("dam", 50.51), weg("lock_gate", 50.52), weg("river", 50.5), weg("weir", 50.9), wehr).joinToString(","))
+            val da = sperrenIn(dir, 50.4, 10.9, 50.6, 11.2)
+            assertEquals(listOf(SperreArt.WEHR, SperreArt.DAMM, SperreArt.TOR), da.map { it.art })
+            assertEquals(2, da.first().linie.size)
         } finally {
             dir.deleteRecursively()
         }

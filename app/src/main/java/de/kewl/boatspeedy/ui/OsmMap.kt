@@ -109,6 +109,8 @@ fun OsmMap(
     recenterKey: Int = 0,
     /** Schleusen und Wehre auf der Route. */
     obstacles: List<de.kewl.boatspeedy.nav.Obstacle> = emptyList(),
+    /** Wehre, Dämme und Schleusentore im Blickfeld, als Linien im Wasser. */
+    sperren: List<de.kewl.boatspeedy.nav.Sperre> = emptyList(),
     /** Flüsse im Blickfeld, stromab geordnet, für die Winkel der Fließrichtung. */
     flowRivers: List<List<LatLon>> = emptyList(),
     /** Antippen eines Hindernisses, für die Auskunft zu einer Schleuse. */
@@ -335,6 +337,10 @@ fun OsmMap(
     /* ---------------------------- Linien und Symbole ---------------------------- */
 
     LaunchedEffect(stil, showSeamarks) { karte.sichtbar(EBENE_SEEZEICHEN, showSeamarks) }
+
+    LaunchedEffect(stil, sperren) {
+        karte.daten("sperren", sperren.map { linie(it.linie, "art" to it.art.name) })
+    }
 
     LaunchedEffect(stil, flowRivers) {
         karte.daten("stroemung", flowRivers.filter { it.size >= 2 }.map { linie(it) })

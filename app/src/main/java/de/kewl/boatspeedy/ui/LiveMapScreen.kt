@@ -347,6 +347,7 @@ fun LiveMapScreen(
     // Seezeichen aus den Kacheln, antippbar, ohne dafür ins Netz zu gehen.
     var seamarks by remember { mutableStateOf<List<SeamarkPoi>>(emptyList()) }
     // Flüsse im Blickfeld, für die Winkel der Fließrichtung.
+    var sperren by remember { mutableStateOf<List<de.kewl.boatspeedy.nav.Sperre>>(emptyList()) }
     var flowRivers by remember { mutableStateOf<List<List<LatLon>>>(emptyList()) }
     // Schleusen und Wehre im Blickfeld, unabhängig von einer Route.
     var areaObstacles by remember {
@@ -486,6 +487,20 @@ fun LiveMapScreen(
                 routeNotices + WaterNotices.inBox(activeNotices, box.latSouth, box.lonWest, box.latNorth, box.lonEast)
                     .take(MAX_WATER_MARKERS)
                 ).distinctBy { it.id }
+        }
+    }
+
+    // Die Linien der Wehre und Tore, ab derselben Stufe wie ihre Zeichen.
+    LaunchedEffect(weatherMode, mapBox, zoomLevel) {
+        val box = mapBox
+        sperren = if (weatherMode || box == null || zoomLevel < OBSTACLE_DETAIL_MIN_ZOOM) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) {
+                de.kewl.boatspeedy.nav.sperrenIn(
+                    MapTiles.dir(context.filesDir), box.latSouth, box.lonWest, box.latNorth, box.lonEast,
+                )
+            }
         }
     }
 
@@ -659,6 +674,7 @@ fun LiveMapScreen(
                 obstaclesWithNotices = locksWithNotices,
                 navBlockedPaths = if (weatherMode) emptyList() else navTarget?.restricted.orEmpty(),
                 navPortagePaths = if (weatherMode) emptyList() else navTarget?.portage.orEmpty(),
+                sperren = sperren,
                 flowRivers = flowRivers,
                 courseDeg = course?.deg,
                 // In der Wetteransicht wird nicht gefolgt, also auch nicht weitergerechnet.

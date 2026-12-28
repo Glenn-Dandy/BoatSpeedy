@@ -270,7 +270,7 @@ internal fun Drawable.alsBild(context: Context): Bitmap =
     toBitmap(config = Bitmap.Config.ARGB_8888).apply { density = context.resources.displayMetrics.densityDpi }
 
 /** Offener Winkel für die Fließrichtung, nach rechts zeigend: So legt MapLibre ihn an die Linie. */
-private fun stroemungsWinkel(context: Context): Bitmap {
+private fun stroemungsWinkel(context: Context, farbe: Int): Bitmap {
     val d = context.resources.displayMetrics.density
     val k = (18 * d).toInt()
     return Bitmap.createBitmap(k, k, Bitmap.Config.ARGB_8888).apply {
@@ -278,7 +278,7 @@ private fun stroemungsWinkel(context: Context): Bitmap {
         val m = k / 2f
         val form = Path().apply { moveTo(m - 3 * d, m - 6 * d); lineTo(m + 3 * d, m); lineTo(m - 3 * d, m + 6 * d) }
         Canvas(this).drawPath(form, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x994FC3F7.toInt()
+            color = farbe
             style = Paint.Style.STROKE
             strokeWidth = 3f * d
             strokeCap = Paint.Cap.ROUND
@@ -384,8 +384,9 @@ internal fun rememberKarte(interaktiv: Boolean): Karte {
     LaunchedEffect(karte.map, dunkel) {
         val m = karte.map ?: return@LaunchedEffect
         karte.setzeStil(null)
-        m.setStyle(Style.Builder().fromJson(vektorStil(if (dunkel) paletteNacht else paletteTag))) { s ->
-            s.addImage("stroemung", stroemungsWinkel(context))
+        val palette = if (dunkel) paletteNacht else paletteTag
+        m.setStyle(Style.Builder().fromJson(vektorStil(palette))) { s ->
+            s.addImage("stroemung", stroemungsWinkel(context, palette.stroemung))
             karte.setzeStil(s)
         }
     }

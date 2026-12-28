@@ -9,7 +9,9 @@ internal class Kartenpalette(
     val wasser: String, val wasserName: String, val wasserRand: String,
     val strasse: String, val strasseRand: String, val hauptstrasse: String, val autobahn: String,
     val weg: String, val feldweg: String, val bahn: String, val steg: String, val faehre: String,
-    val name: String, val nameRand: String,
+    val name: String, val nameRand: String, val wehr: String,
+    /** Winkel der Fließrichtung, mit Deckkraft. */
+    val stroemung: Int,
 )
 
 internal val paletteTag = Kartenpalette(
@@ -17,7 +19,8 @@ internal val paletteTag = Kartenpalette(
     wasser = "#5cb0dc", wasserName = "#083c7d", wasserRand = "#d6ecf8",
     strasse = "#ffffff", strasseRand = "#c9c4ba", hauptstrasse = "#f7d9a8", autobahn = "#f0b48c",
     weg = "#d0705f", feldweg = "#a07a3c", bahn = "#8c8c8c", steg = "#6b5a48", faehre = "#1f5f9c",
-    name = "#2b2b2b", nameRand = "#f7f5f0",
+    name = "#2b2b2b", nameRand = "#f7f5f0", wehr = "#c62828",
+    stroemung = 0xBF083C7D.toInt(),
 )
 
 internal val paletteNacht = Kartenpalette(
@@ -25,7 +28,8 @@ internal val paletteNacht = Kartenpalette(
     wasser = "#1a409b", wasserName = "#b4cffb", wasserRand = "#102a68",
     strasse = "#4a4e55", strasseRand = "#17191c", hauptstrasse = "#6b5a3a", autobahn = "#7d5a3c",
     weg = "#a8695c", feldweg = "#8a6f42", bahn = "#6f747c", steg = "#a08c74", faehre = "#8fb4ee",
-    name = "#d8dbe0", nameRand = "#1a1c1f",
+    name = "#d8dbe0", nameRand = "#1a1c1f", wehr = "#ef5350",
+    stroemung = 0x994FC3F7.toInt(),
 )
 
 internal const val EBENE_STROEMUNG = "stroemung"
@@ -35,7 +39,7 @@ internal const val EBENE_BLITZE = "blitze"
 
 /** Was die App selbst einträgt: leere Quellen, die [Karte.daten] füllt. */
 private val EIGENE_QUELLEN = listOf(
-    "stroemung", "kreis", "spur", "pfeile", "route", "schilder", "hindernisse", "meldungen", "fahnen",
+    "sperren", "stroemung", "kreis", "spur", "pfeile", "route", "schilder", "hindernisse", "meldungen", "fahnen",
 )
 
 private const val KACHELN = "https://tiles.openfreemap.org"
@@ -164,6 +168,15 @@ internal fun vektorStil(p: Kartenpalette): String {
         id, "symbol", id,
         mapOf("icon-image" to feld("bild"), "icon-allow-overlap" to true, "icon-ignore-placement" to !platz) + mehr, paint,
     )
+
+    // Wehre rot wie ihr Zeichen, Dämme und Schleusentore in der Schriftfarbe. Heller Rand, damit
+    // sie sich vom Wasser abheben.
+    val stumpf = mapOf("line-join" to "round", "line-cap" to "butt")
+    eigene("sperrenrand", "line", "sperren", stumpf, mapOf("line-color" to p.nameRand, "line-width" to zoom(12 to 2.5, 18 to 9)))
+    eigene("sperren", "line", "sperren", stumpf, mapOf(
+        "line-color" to JSONArray(listOf("case", ist("art", "WEHR"), p.wehr, p.name)),
+        "line-width" to zoom(12 to 1.3, 18 to 5),
+    ))
 
     // Strömung und Ankerkreis sind Hintergrund, die eigene Fahrt liegt darüber.
     eigene(EBENE_STROEMUNG, "symbol", "stroemung", mapOf(
