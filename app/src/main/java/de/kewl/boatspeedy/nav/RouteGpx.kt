@@ -90,7 +90,7 @@ object RouteGpx {
                         "rtept" -> if (inRte) {
                             val la = parser.getAttributeValue(null, "lat")?.toDoubleOrNull()
                             val lo = parser.getAttributeValue(null, "lon")?.toDoubleOrNull()
-                            if (la != null && lo != null) punkte.add(LatLon(la, lo))
+                            if (la != null && lo != null && gueltigeKoordinate(la, lo)) punkte.add(LatLon(la, lo))
                         }
                     }
                     cur = n
@@ -109,6 +109,7 @@ object RouteGpx {
                             "rte" -> {
                                 inRte = false
                                 val eigene = json?.let { runCatching { RouteJson.decode(it) }.getOrNull() }
+                                    ?.takeIf { r -> (r.path + r.water + r.target).all { gueltigeKoordinate(it.lat, it.lon) } }
                                 val r = when {
                                     eigene != null -> eigene.copy(id = jetzt + out.size)
                                     punkte.size >= 2 -> SavedRoute(

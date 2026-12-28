@@ -5,6 +5,8 @@ import android.net.Uri
 import android.util.Xml
 import de.kewl.boatspeedy.nav.LatLon
 import de.kewl.boatspeedy.nav.distanceM
+import de.kewl.boatspeedy.nav.gueltigeKoordinate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
@@ -21,13 +23,18 @@ import java.util.TimeZone
  */
 object GpxImport {
 
+    /** `null`, wenn die Datei keine lesbare Fahrt ist. „Öffnen mit" reicht auch fremde Dateien herein. */
     suspend fun import(context: Context, uri: Uri, store: TripStore): SavedTrip? =
         withContext(Dispatchers.IO) {
-            val trip = context.contentResolver.openInputStream(uri)?.use {
-                fromGpx(it, Xml.newPullParser())
-            } ?: return@withContext null
-            store.save(trip)
-            trip
+            try {
+                context.contentResolver.openInputStream(uri)
+                    ?.use { fromGpx(it, Xml.newPullParser()) }
+                    ?.also { store.save(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
         }
 
     /**
@@ -108,19 +115,20 @@ object GpxImport {
                 }
                 XmlPullParser.TEXT -> {
                     val t = parser.text
+                    // „NaN" lässt sich als Zahl lesen, aber nicht als JSON speichern.
                     when (cur) {
                         "time" -> time = parseTime(t)
-                        "speed", "boatspeedy:speed" -> if (speed == null) speed = t.trim().toFloatOrNull()
+                        "speed", "boatspeedy:speed" -> if (speed == null) speed = t.trim().toFloatOrNull()?.takeIf { it.isFinite() }
                         "boatspeedy:soc" -> soc = t.trim().toIntOrNull()
-                        "boatspeedy:chargeah" -> chargeAh = t.trim().toFloatOrNull()
-                        "boatspeedy:currenta" -> currentA = t.trim().toFloatOrNull()
-                        "boatspeedy:powerw" -> powerW = t.trim().toFloatOrNull()
+                        "boatspeedy:chargeah" -> chargeAh = t.trim().toFloatOrNull()?.takeIf { it.isFinite() }
+                        "boatspeedy:currenta" -> currentA = t.trim().toFloatOrNull()?.takeIf { it.isFinite() }
+                        "boatspeedy:powerw" -> powerW = t.trim().toFloatOrNull()?.takeIf { it.isFinite() }
                         // Fahrt-Zeiten aus <trk><extensions> (eigene BoatSpeedy-GPX).
                         "boatspeedy:movingtimes" -> movingS = t.trim().toLongOrNull()
                         "boatspeedy:pausetimes" -> pauseS = t.trim().toLongOrNull()
                         "boatspeedy:totaltimes" -> totalS = t.trim().toLongOrNull()
-                        "boatspeedy:distancem" -> fahrtStrecke = t.trim().toDoubleOrNull()
-                        "boatspeedy:energywh" -> fahrtEnergie = t.trim().toFloatOrNull()
+                        "boatspeedy:distancem" -> fahrtStrecke = t.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+                        "boatspeedy:energywh" -> fahrtEnergie = t.trim().toFloatOrNull()?.takeIf { it.isFinite() }
                         "boatspeedy:name" -> eigenerName = t.trim().takeIf { it.isNotEmpty() }
                         // Der Name der Spur, nicht der eines Punktes.
                         "name" -> if (inTrk && !inPunkt && trkName == null) {
@@ -133,7 +141,7 @@ object GpxImport {
                     if (n == "trkpt" || n == "rtept" || n == "wpt") {
                         inPunkt = false
                         val la = lat; val lo = lon
-                        if (la != null && lo != null) out.add(Raw(la, lo, time, speed, soc, chargeAh, currentA, powerW))
+                        if (la != null && lo != null && gueltigeKoordinate(la, lo)) out.add(Raw(la, lo, time, speed, soc, chargeAh, currentA, powerW))
                         lat = null; lon = null
                     }
                     cur = null

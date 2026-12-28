@@ -11,6 +11,9 @@ import java.util.PriorityQueue
 /** Ein Punkt auf der Karte – bewusst ohne osmdroid-Typen, damit das hier testbar bleibt. */
 data class LatLon(val lat: Double, val lon: Double)
 
+/** Ob es die Stelle auf der Erde gibt. NaN fällt mit heraus. */
+fun gueltigeKoordinate(lat: Double, lon: Double): Boolean = lat in -90.0..90.0 && lon in -180.0..180.0
+
 /** Was auf dem Weg liegen kann. Ein Wehr heißt in aller Regel: hier ist Schluss. */
 enum class ObstacleKind { LOCK, WEIR, SLUICE, DAM, BRIDGE, LANDING, POWER }
 
