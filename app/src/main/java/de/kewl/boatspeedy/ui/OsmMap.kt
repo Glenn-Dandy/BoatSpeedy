@@ -194,6 +194,7 @@ fun OsmMap(
         }
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
+            blasseGrundkarte()
             setMultiTouchControls(interactive)
             setTilesScaledToDpi(true)
             setZoomRounding(true)
@@ -971,6 +972,7 @@ fun AnchorMap(
         }
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
+            blasseGrundkarte()
             setMultiTouchControls(true)
             setTilesScaledToDpi(true)
             setZoomRounding(true)

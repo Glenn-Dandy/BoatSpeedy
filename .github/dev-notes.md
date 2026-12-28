@@ -5,6 +5,7 @@
 - Der Hinweis zum Verschieben der Kacheln ist klarer formuliert und steht mit Symbol in der Akzentfarbe.
 - Einstellungen, GPS: neben dem Kurs steht seine Genauigkeit, wenn das Handy sie meldet.
 - GPX-Import: Eine kaputte oder fremde Datei bringt die App nicht mehr zum Absturz, es kommt eine Meldung.
+- Karte: Straßen und Flächen sind blasser, das Wasser ist kräftig blau.
 
 ## Since 1.6.0
 
@@ -13,3 +14,4 @@
 - The hint on moving tiles is worded more clearly and shown with an icon in the accent color.
 - Settings, GPS: the course shows its accuracy next to it when the phone reports one.
 - GPX import: a broken or foreign file no longer crashes the app, it shows a message instead.
+- Map: roads and areas are paler, water is a strong blue.

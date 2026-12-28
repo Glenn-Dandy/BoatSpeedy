@@ -48,6 +48,7 @@ fun TrackMap(
         }
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
+            blasseGrundkarte()
             setMultiTouchControls(interactive)
             setTilesScaledToDpi(true)
             setZoomRounding(true)
