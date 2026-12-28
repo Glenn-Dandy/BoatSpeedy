@@ -77,7 +77,7 @@ object UpdateChecker {
     private fun release(api: String): Fassung? {
         val obj = JSONObject(fetch(api) ?: return null)
         val apk = firstApkUrl(obj)
-        // **Die Version des Entwicklungsbaus steht im Dateinamen**, nicht im Tag: Der
+        // Die Version des Entwicklungsbaus steht im Dateinamen, nicht im Tag: Der
         // heißt immer `dev-build`, weil es dasselbe Release bleibt. Der Anhang heißt
         // `BoatSpeedy-1.4.1-dev279.apk`, und daraus lässt sich vergleichen.
         val ausTag = obj.optString("tag_name").removePrefix("v").takeIf { it.isNotBlank() }
@@ -134,11 +134,8 @@ object UpdateChecker {
     /**
      * Vergleicht "1.2.3"-Versionen numerisch. >0 wenn a neuer als b.
      *
-     * **Ein Zusatz wie `-dev267` macht die Fassung älter, nicht gleich alt.** Vorher wurde
-     * die ganze Zeichenkette an den Punkten zerlegt, und aus `1.4.0-dev267` wurde
-     * `[1, 4, 0-dev267]`; das letzte Stück ließ sich nicht als Zahl lesen und zählte als
-     * 0. Damit galt ein Entwicklungsbau als genauso neu wie das fertige 1.4.0, und wer
-     * mitgetestet hatte, bekam die Veröffentlichung nie angeboten.
+     * Ein Zusatz wie `-dev267` macht die Fassung älter, nicht gleich alt. Sonst bekäme, wer
+     * mitgetestet hat, das fertige 1.4.0 nie angeboten.
      */
     fun compareVersions(a: String, b: String): Int {
         val pa = zahlen(a)
@@ -164,7 +161,7 @@ object UpdateChecker {
 
     /**
      * Zwei Zusätze vergleichen. `dev279` gegen `dev1000` als Zeichenketten verglichen
-     * ergäbe, dass `dev999` neuer ist als `dev1000` — die Laufnummer wird vierstellig, und
+     * ergäbe, dass `dev999` neuer ist als `dev1000`, die Laufnummer wird vierstellig, und
      * ab da bekäme niemand mehr einen Entwicklungsbau angeboten. Bei gleichem Wortteil
      * zählt deshalb die Zahl.
      */

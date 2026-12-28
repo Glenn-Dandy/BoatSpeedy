@@ -79,7 +79,7 @@ object GpxExport {
                 "xmlns=\"http://www.topografix.com/GPX/1/1\" " +
                 "xmlns:boatspeedy=\"https://github.com/Glenn-Dandy/BoatSpeedy\">\n",
         )
-        // Startzeit der (ersten) Fahrt als Metadatum – Standardfeld vieler GPX-Werkzeuge.
+        // Startzeit der (ersten) Fahrt als Metadatum, Standardfeld vieler GPX-Werkzeuge.
         trips.minByOrNull { it.startedAt }?.let {
             sb.append("  <metadata><time>").append(iso.format(Date(it.startedAt))).append("</time></metadata>\n")
         }

@@ -15,7 +15,7 @@ fun estimateRange(data: BatteryData?, speedMs: Float?): RangeEstimate? {
 
 /**
  * Wie oben, aber mit explizit übergebenem Entladestrom (z. B. zeitlich geglättet)
- * und Restkapazität – damit die Anzeige nicht mit dem Momentanstrom mitzappelt.
+ * und Restkapazität, damit die Anzeige nicht mit dem Momentanstrom mitzappelt.
  */
 fun estimateRange(
     remainingAh: Float,

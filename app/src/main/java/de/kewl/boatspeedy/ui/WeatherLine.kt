@@ -37,7 +37,7 @@ fun windArrow(deg: Int): String =
     androidx.compose.ui.res.stringArrayResource(R.array.wind_dirs)[windSector(deg)]
 
 /**
- * Wohin die Luft zieht, aus der Richtung, **aus** der sie kommt.
+ * Wohin die Luft zieht, aus der Richtung, aus der sie kommt.
  *
  * Eigene Funktion für eine Addition, weil genau diese Drehung erfahrungsgemäß irgendwann
  * jemand „richtigstellt" und der Pfeil danach andersherum zeigt. Der Test hält fest, wie
@@ -45,7 +45,7 @@ fun windArrow(deg: Int): String =
  */
 fun windToDeg(fromDeg: Int): Int = (((fromDeg + 180) % 360) + 360) % 360
 
-/** Wettersymbol als Zeichen – spart eine Grafik je Zustand. */
+/** Wettersymbol als Zeichen, spart eine Grafik je Zustand. */
 fun weatherIcon(icon: String?): String = when (icon) {
     "clear-day" -> "☀"
     "clear-night" -> "☾"
@@ -62,7 +62,7 @@ fun weatherIcon(icon: String?): String = when (icon) {
 
 /**
  * Eine Zeile mit dem, was die nächste DWD-Station gerade misst: Temperatur, Zustand, Wind
- * mit Böen. Steht in einem eigenen Streifen unter der Titelleiste, nicht darin — dort war
+ * mit Böen. Steht in einem eigenen Streifen unter der Titelleiste, nicht darin, dort war
  * sie klein und drängte den Titel in eine zweite Zeile.
  */
 @Composable
@@ -94,17 +94,17 @@ fun WeatherLine(w: CurrentWeather?, fontSize: androidx.compose.ui.unit.TextUnit 
 }
 
 /**
- * Woher der Wind kommt — als Pfeil.
+ * Woher der Wind kommt, als Pfeil.
  *
- * Der Pfeil zeigt **mit** dem Wind, also dorthin, wohin die Luft zieht; die Buchstaben
+ * Der Pfeil zeigt mit dem Wind, also dorthin, wohin die Luft zieht; die Buchstaben
  * darunter nennen die Richtung, aus der er kommt. So steht es auf jeder Wetterkarte, und
  * beides zusammen lässt keinen Zweifel: Ein Pfeil allein wird regelmäßig andersherum
  * gelesen, als er gemeint ist.
  *
- * Die Angabe in OpenStreetMap-Manier zu drehen wäre hier falsch — die Wetterkarte steht
+ * Die Angabe in OpenStreetMap-Manier zu drehen wäre hier falsch, die Wetterkarte steht
  * immer mit Norden oben, es gibt also nichts umzurechnen.
  *
- * @param deg Richtung, **aus** der der Wind weht, rechtweisend.
+ * @param deg Richtung, aus der der Wind weht, rechtweisend.
  */
 @Composable
 fun WindBadge(deg: Int, modifier: Modifier = Modifier) {

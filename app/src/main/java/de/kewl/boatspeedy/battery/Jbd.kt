@@ -47,8 +47,8 @@ object Jbd {
 
     /** Basisinfos (Reg 0x03) → BatteryData-Teile. Null bei zu kurzem Payload. */
     /**
-     * Basis-Frame (Reg 0x03). Bewusst **tolerant**: manche BMS/Firmwares liefern einen
-     * kürzeren Payload – dann werden nur die vorhandenen Felder gelesen, statt alles zu
+     * Basis-Frame (Reg 0x03). Bewusst tolerant: manche BMS/Firmwares liefern einen
+     * kürzeren Payload, dann werden nur die vorhandenen Felder gelesen, statt alles zu
      * verwerfen (sonst blieben Spannung/SoC/Rest/Temperatur leer, obwohl Zellen ankommen).
      * Layout: 0-1 U, 2-3 I, 4-5 Rest, 6-7 Nenn, 19 SoC, 20 FET, 21 Zellzahl, 22 NTC-Anzahl, ab 23 NTC-Werte.
      */

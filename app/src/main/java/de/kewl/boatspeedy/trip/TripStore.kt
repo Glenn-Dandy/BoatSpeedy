@@ -8,7 +8,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Dateibasierte Ablage abgeschlossener Fahrten – je Fahrt eine JSON-Datei unter
+ * Dateibasierte Ablage abgeschlossener Fahrten, je Fahrt eine JSON-Datei unter
  * `filesDir/trips/{id}.json` (inkl. Track-Punkte). Bewusst ohne Datenbank; für die
  * überschaubare Zahl an Fahrten völlig ausreichend.
  */

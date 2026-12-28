@@ -24,8 +24,8 @@ import org.osmdroid.views.overlay.Polyline
 import java.io.File
 
 /**
- * Karte eines gespeicherten Tracks: Linie, dezente Richtungspfeile und – wenn
- * [bubbleText] gesetzt ist – eine **Sprechblase direkt am angetippten Punkt** mit den
+ * Karte eines gespeicherten Tracks: Linie, dezente Richtungspfeile und, wenn
+ * [bubbleText] gesetzt ist, eine Sprechblase direkt am angetippten Punkt mit den
  * dort formatierten Track-Daten.
  */
 @Composable
@@ -88,7 +88,7 @@ fun TrackMap(
                 outlinePaint.color = color
                 outlinePaint.strokeWidth = strokeWidth
                 // Durchgehende, glatte Linie: runde Verbindungen/Enden + Kantenglättung.
-                // Verschiebt keinen Punkt – schließt nur die optischen Mikro-Lücken.
+                // Verschiebt keinen Punkt, schließt nur die optischen Mikro-Lücken.
                 outlinePaint.isAntiAlias = true
                 outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
                 outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND

@@ -139,7 +139,7 @@ fun SettingsHomeScreen(
             stringResource(R.string.cat_gps_desc),
             onGps,
         )
-        // Nur nach dem Freischalten über die sieben Tipper in „Über" – auch im DEV-Build.
+        // Nur nach dem Freischalten über die sieben Tipper in „Über", auch im DEV-Build.
         if (showDeveloper) {
             HorizontalDivider()
             CategoryRow(

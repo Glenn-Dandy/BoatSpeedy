@@ -15,7 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 
-/** Ein im Diagnose-Scan gefundenes Gerät – ungefiltert, also auch fremde BMS. */
+/** Ein im Diagnose-Scan gefundenes Gerät, ungefiltert, also auch fremde BMS. */
 data class DiagDevice(
     val name: String?,
     val address: String,
@@ -25,7 +25,7 @@ data class DiagDevice(
 )
 
 /**
- * Werkzeug für Fehlerberichte zu unbekannten BMS: scannt **ohne Filter**, verbindet sich,
+ * Werkzeug für Fehlerberichte zu unbekannten BMS: scannt ohne Filter, verbindet sich,
  * listet den kompletten GATT-Baum auf und probiert auf jedem Notify-Kanal die Befehle
  * aller unterstützten Protokolle durch. Alles Ein- und Ausgehende landet als Hex im
  * Protokoll, das der Nutzer anschließend an eine Issue hängen kann.
@@ -44,7 +44,7 @@ class BleDiagnostics(private val context: Context) {
         const val LISTEN_MS = 3000L     // Horchzeit bei Diensten ohne Schreibkanal
         const val CCCD_TIMEOUT_MS = 2500L
         const val CONNECT_TIMEOUT_MS = 20000L
-        /** TI-OAD (Firmware-Update) – hier wird nichts gesucht und schon gar nicht geschrieben. */
+        /** TI-OAD (Firmware-Update), hier wird nichts gesucht und schon gar nicht geschrieben. */
         const val OAD_SERVICE_PREFIX = "f000ffc0"
     }
 
@@ -125,7 +125,7 @@ class BleDiagnostics(private val context: Context) {
         this.onLine = onLine
         this.onDone = onDone
         finished = false
-        // Zustand zurücksetzen – dieselbe Instanz wird für mehrere Läufe benutzt.
+        // Zustand zurücksetzen, dieselbe Instanz wird für mehrere Läufe benutzt.
         probes = emptyList()
         svcIndex = -1
         notifyIndex = 0
@@ -191,7 +191,7 @@ class BleDiagnostics(private val context: Context) {
     /**
      * Ein Dienst mit allen Kanaelen, ueber die er sprechen koennte. Es werden alle
      * Notify-Kanaele gleichzeitig abonniert und danach ueber *jeden* Schreibkanal die
-     * Befehle geschickt – bei Modulen mit getrennten Schreib-/Lesekanaelen (etwa
+     * Befehle geschickt, bei Modulen mit getrennten Schreib-/Lesekanaelen (etwa
      * FFE2 raus, FFE3 rein) faende man die Antwort sonst nie.
      */
     private data class ServiceProbe(
@@ -311,7 +311,7 @@ class BleDiagnostics(private val context: Context) {
         enableNextNotify()
     }
 
-    /** Abonniert die Notify-Kanaele nacheinander – Android erlaubt nur eine GATT-Operation zugleich. */
+    /** Abonniert die Notify-Kanaele nacheinander, Android erlaubt nur eine GATT-Operation zugleich. */
     private fun enableNextNotify() {
         val g = gatt ?: return
         if (finished) return

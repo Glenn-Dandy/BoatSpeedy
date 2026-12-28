@@ -100,9 +100,9 @@ fun OsmMap(
     radarRunKey: Long = 0L,
     radarFrameIndex: Int = 0,
     showLightning: Boolean = false,
-    /** Langer Druck auf die Karte – für das Setzen eines Ziels. */
+    /** Langer Druck auf die Karte, für das Setzen eines Ziels. */
     onLongPress: ((Double, Double) -> Unit)? = null,
-    /** Kurzer Druck auf die Karte – für die Auskunft zu einem Seezeichen. */
+    /** Kurzer Druck auf die Karte, für die Auskunft zu einem Seezeichen. */
     onTap: ((Double, Double) -> Unit)? = null,
     /** Weg zum Ziel (Luftlinie oder Route); leer = kein Ziel gesetzt. */
     navPath: List<LatLon> = emptyList(),
@@ -110,26 +110,26 @@ fun OsmMap(
     navWaterPath: List<LatLon> = emptyList(),
     /**
      * Abschnitte der Route mit allgemeinem Bootsverbot. Werden rot über die Route gelegt:
-     * Eine Kilometerzahl sagt, **wie viel** gesperrt ist, aber nicht **wo**.
+     * Eine Kilometerzahl sagt, wie viel gesperrt ist, aber nicht wo.
      */
     navBlockedPaths: List<List<LatLon>> = emptyList(),
     /** Stücke der Route, die über Land getragen werden. */
     navPortagePaths: List<List<LatLon>> = emptyList(),
     /** Kurs über Grund in Grad; dreht den Positionsmarker in Fahrtrichtung. */
     courseDeg: Float? = null,
-    /** Fahrt über Grund in m/s – damit rechnet die Koppelnavigation zwischen den Fixes. */
+    /** Fahrt über Grund in m/s, damit rechnet die Koppelnavigation zwischen den Fixes. */
     speedMs: Float? = null,
     /**
      * Zähler zum einmaligen Zurückspringen auf die eigene Position. Gedacht für Karten,
-     * die der Position **nicht** folgen: dort schiebt man weit weg und findet sonst nicht
+     * die der Position nicht folgen: dort schiebt man weit weg und findet sonst nicht
      * zurück. Jede Erhöhung mittet einmal ein, ohne das Folgen einzuschalten.
      */
     recenterKey: Int = 0,
     /** Schleusen und Wehre auf der Route. */
     obstacles: List<de.kewl.boatspeedy.nav.Obstacle> = emptyList(),
-    /** Flüsse im Blickfeld, stromab geordnet — für die Winkel der Fließrichtung. */
+    /** Flüsse im Blickfeld, stromab geordnet, für die Winkel der Fließrichtung. */
     flowRivers: List<List<LatLon>> = emptyList(),
-    /** Antippen eines Hindernisses — für die Auskunft zu einer Schleuse. */
+    /** Antippen eines Hindernisses, für die Auskunft zu einer Schleuse. */
     onObstacle: ((de.kewl.boatspeedy.nav.Obstacle) -> Unit)? = null,
     /** Hindernisse mit Meldungen, die auch ohne eigene Angaben antippbar sind. */
     obstaclesWithNotices: Set<de.kewl.boatspeedy.nav.Obstacle> = emptySet(),
@@ -137,7 +137,7 @@ fun OsmMap(
     showSeamarks: Boolean = false,
     /** Geschwindigkeitszeichen mit ihrem Wert; die Kacheln zeigen nur das leere Schild. */
     speedSigns: List<de.kewl.boatspeedy.nav.SpeedSign> = emptyList(),
-    /** Antippbare Seezeichen aus den Kartendaten – die Kacheln selbst sind nur Bilder. */
+    /** Antippbare Seezeichen aus den Kartendaten, die Kacheln selbst sind nur Bilder. */
     seamarks: List<de.kewl.boatspeedy.nav.SeamarkPoi> = emptyList(),
     /** Antippen eines Seezeichens. Ohne ist es nicht antippbar. */
     onSeamark: ((de.kewl.boatspeedy.nav.SeamarkInfo) -> Unit)? = null,
@@ -165,7 +165,7 @@ fun OsmMap(
     orientation: de.kewl.boatspeedy.data.MapOrientation =
         de.kewl.boatspeedy.data.MapOrientation.NORTH,
     /**
-     * Nimmt entgegen, wie die Karte gerade steht — für die Kompassnadel daneben.
+     * Nimmt entgegen, wie die Karte gerade steht, für die Kompassnadel daneben.
      *
      * Bewusst ein Zustandswert statt einer Rückmeldung: Er wird bei jedem Bild gesetzt,
      * und ein Aufruf nach oben würde damit sechzigmal in der Sekunde den halben Bildschirm
@@ -173,7 +173,7 @@ fun OsmMap(
      */
     mapRotation: androidx.compose.runtime.MutableFloatState? = null,
     /**
-     * Meldet den sichtbaren Ausschnitt samt Zoomstufe — aber nur, wenn er sich wirklich
+     * Meldet den sichtbaren Ausschnitt samt Zoomstufe, aber nur, wenn er sich wirklich
      * geändert hat. Bei jedem Durchlauf zu melden würde den ganzen Bildschirm im
      * Sekundentakt neu zeichnen lassen, ohne dass sich etwas bewegt hat.
      */
@@ -204,7 +204,7 @@ fun OsmMap(
         }
     }
     /**
-     * OpenSeaMap liefert die Seezeichen als fertige, durchsichtige Kachelebene — eigene
+     * OpenSeaMap liefert die Seezeichen als fertige, durchsichtige Kachelebene, eigene
      * Symbole zu zeichnen wäre viel Arbeit für ein schlechteres Ergebnis. Die Kacheln
      * stehen unter CC-BY-SA, der Hinweis dazu steht in den Einstellungen.
      */
@@ -242,7 +242,7 @@ fun OsmMap(
         }
     }
     // Richtungspfeil statt Stecknadel: er dreht sich in Fahrtrichtung, also muss er um
-    // seinen Mittelpunkt hängen – eine Nadel mit Spitze unten würde beim Drehen wandern.
+    // seinen Mittelpunkt hängen, eine Nadel mit Spitze unten würde beim Drehen wandern.
     val marker = remember(mapView) {
         Marker(mapView).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
@@ -261,10 +261,10 @@ fun OsmMap(
             outlinePaint.color = Color.parseColor("#FF6D00")
             outlinePaint.strokeWidth = 8f
             outlinePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(18f, 12f), 0f)
-            // **Die Linie verschluckt keinen Tipp.** Ohne eigenen Zuhörer ruft osmdroid
+            // Die Linie verschluckt keinen Tipp. Ohne eigenen Zuhörer ruft osmdroid
             // `onClickDefault`, öffnet ein Fenster mit dem Titel der Linie und meldet den
             // Tipp als verbraucht. Die Linien werden nach den Hindernissen eingehängt und
-            // liegen genau über der Schleuse — wer die antippen wollte, bekam die Route.
+            // liegen genau über der Schleuse, wer die antippen wollte, bekam die Route.
             // Sie haben ohnehin nichts zu sagen; `false` reicht den Tipp weiter.
             setOnClickListener { _, _, _ -> false }
         }
@@ -288,7 +288,7 @@ fun OsmMap(
         mapView.invalidate()
     }
 
-    // Gesperrte Abschnitte, rot und etwas dicker als die Route — sie liegen darüber und
+    // Gesperrte Abschnitte, rot und etwas dicker als die Route, sie liegen darüber und
     // sollen auch dann zu sehen sein, wenn sie kurz sind. Mehrere, weil ein Bootsverbot
     // die Strecke an mehreren Stellen treffen kann.
     val navBlockedLines = remember(mapView) { mutableListOf<Polyline>() }
@@ -307,18 +307,18 @@ fun OsmMap(
             infoWindow = TrackInfoWindow(mapView)
         }
     }
-    // Ein Overlay für den Regen, eines für die Blitze – jeweils EIN Bild für den
+    // Ein Overlay für den Regen, eines für die Blitze, jeweils EIN Bild für den
     // ganzen Ausschnitt statt zwanzig Kacheln (siehe RadarImage.kt).
     val radarOverlay = remember(mapView) { RadarImageOverlay(RADAR_ALPHA) }
     val lightningOverlay = remember(mapView) { RadarImageOverlay() }
 
     var lightningPng by remember { mutableStateOf<ByteArray?>(null) }
     // Zähler für das *Darstellungsfenster*. Steigt, wenn sich der Blick so weit geändert
-    // hat, dass neu gerechnet werden soll — ohne Netzverkehr.
+    // hat, dass neu gerechnet werden soll, ohne Netzverkehr.
     var windowEpoch by remember { mutableIntStateOf(0) }
     var renderWindow by remember { mutableStateOf<MercatorBox?>(null) }
     // Fertig gerechnete Frames für das aktuelle Fenster, mit der Fläche, auf der sie
-    // sitzen. Ohne den Zwischenspeicher wird bei jedem Wechsel neu interpoliert – beim
+    // sitzen. Ohne den Zwischenspeicher wird bei jedem Wechsel neu interpoliert, beim
     // Schieben des Reglers reiht sich das auf und ruckelt.
     val renderedFrames = remember(radarRunKey) {
         mutableMapOf<Int, Triple<Int, android.graphics.Bitmap, org.osmdroid.util.BoundingBox>>()
@@ -410,7 +410,7 @@ fun OsmMap(
     }
 
     // Merkt, wenn der Blick das gerechnete Fenster verlässt oder deutlich näher
-    // herangeht → neu **rechnen**. Geholt wird dabei nichts: die Bilder decken ohnehin
+    // herangeht → neu rechnen. Geholt wird dabei nichts: die Bilder decken ohnehin
     // das ganze Gebiet ab.
     LaunchedEffect(showRadar) {
         if (!showRadar) return@LaunchedEffect
@@ -419,9 +419,9 @@ fun OsmMap(
             val now = runCatching { mapView.boundingBox.toMercator() }.getOrNull()
             if (now != null) {
                 val w = renderWindow
-                // Verglichen wird gegen das **unbeschnittene** Fenster. Gegen das auf das
+                // Verglichen wird gegen das unbeschnittene Fenster. Gegen das auf das
                 // Radargebiet beschnittene verglichen wäre die Bedingung an der Grenze
-                // Deutschlands nie erfüllbar – es würde alle 400 ms neu gerechnet.
+                // Deutschlands nie erfüllbar, es würde alle 400 ms neu gerechnet.
                 val wanderedOff = w == null || !w.contains(now)
                 val zoomedIn = w != null && now.width > 0 && w.width / now.width > 2.2
                 if (wanderedOff || zoomedIn) {
@@ -466,10 +466,10 @@ fun OsmMap(
     }
 
     // Nur den gezeigten Frame aufbereiten und das alte Bild danach freigeben. Fehlt der
-    // Frame noch, bleibt das bisherige Bild stehen – sonst blinkt die Schleife leer. Weil
+    // Frame noch, bleibt das bisherige Bild stehen, sonst blinkt die Schleife leer. Weil
     // Bild und Fläche zusammengehören, werden sie immer gemeinsam gesetzt: getrennt zeigt
     // das Overlay zwischendurch das alte Bild auf der neuen Fläche und springt.
-    // Neu angestoßen wird nur, wenn der **gezeigte** Frame ankommt, nicht bei jedem anderen.
+    // Neu angestoßen wird nur, wenn der gezeigte Frame ankommt, nicht bei jedem anderen.
     // Sonst brach jeder ankommende Frame das Rechnen des ersten ab, und „jetzt" erschien
     // erst, wenn das Laden zur Ruhe kam.
     val shownReady = radarGrids.containsKey(radarFrameIndex)
@@ -481,7 +481,7 @@ fun OsmMap(
         }
         val window = renderWindow ?: return@LaunchedEffect
 
-        // Schon gerechnet? Dann sofort zeigen – ohne Umweg über einen Hintergrundlauf,
+        // Schon gerechnet? Dann sofort zeigen, ohne Umweg über einen Hintergrundlauf,
         // damit das Durchschieben des Reglers unmittelbar folgt.
         renderedFrames[idx]?.takeIf { it.first == windowEpoch }?.let { (_, bmp, box) ->
             radarOverlay.setImage(bmp, box)
@@ -523,7 +523,7 @@ fun OsmMap(
      * Schleusen und Brückenhöhen unter der Linie. Also nach jeder Linie wieder nach oben.
      */
     fun symboleNachOben() {
-        // **Die Seezeichen über die Linien.** Sonst deckt die Route das Schild mit der
+        // Die Seezeichen über die Linien. Sonst deckt die Route das Schild mit der
         // Brückenhöhe zu, und bei eingeschalteten Seezeichen zeichnen wir an Brücken kein
         // eigenes mehr. Der Positionspfeil bleibt darüber.
         if (mapView.overlays.remove(seamarkOverlay)) {
@@ -552,7 +552,7 @@ fun OsmMap(
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 val bruecke = o.kind == de.kewl.boatspeedy.nav.ObstacleKind.BRIDGE
                 icon = when {
-                    // **Eine Brücke, ein Schild.** OpenSeaMap zeichnet die Höhe schon in
+                    // Eine Brücke, ein Schild. OpenSeaMap zeichnet die Höhe schon in
                     // die Kachel; ein eigenes Symbol daneben war doppelt. Dann bleibt nur
                     // die Fläche zum Antippen.
                     bruecke && showSeamarks -> seamarkHitArea(context)
@@ -623,7 +623,7 @@ fun OsmMap(
         mapView.invalidate()
     }
 
-    // Der geplante Startpunkt bekommt ein eigenes Zeichen — sonst sieht man der Strecke
+    // Der geplante Startpunkt bekommt ein eigenes Zeichen, sonst sieht man der Strecke
     // nicht an, worauf sie sich bezieht, und wundert sich, warum sie nicht beim Boot
     // beginnt.
     val startMarker = remember(mapView) {
@@ -649,9 +649,7 @@ fun OsmMap(
      * Seezeichen zum Antippen. Gezeichnet hat die Kachel von OpenSeaMap das Symbol längst,
      * hier geht es nur um den Tipp, siehe [SeamarkTapOverlay].
      *
-     * Vorher wurde bei jedem Tipp irgendwo auf der Karte nachgefragt, was dort steht.
-     * Das hieß Warten und meistens „nichts gefunden". Aus den Kartendaten wissen wir
-     * vorher, wo etwas ist — und was.
+     * Wo ein Zeichen steht und was es ist, kommt aus den Kartendaten auf dem Gerät.
      */
     val seamarkTap = remember(mapView) { SeamarkTapOverlay(context.resources.displayMetrics.density) }
     DisposableEffect(seamarks, onSeamark) {
@@ -666,10 +664,10 @@ fun OsmMap(
         seamarkTap.types = list.map { it.third }
         seamarkTap.onTap = onSeamark
         if (!mapView.overlays.contains(seamarkTap)) mapView.overlays.add(seamarkTap)
-        // **Die Schleuse liegt über den Seezeichen.** osmdroid reicht einen Tipp in
+        // Die Schleuse liegt über den Seezeichen. osmdroid reicht einen Tipp in
         // umgekehrter Reihenfolge durch die Ebenen, das zuletzt Eingehängte fragt zuerst.
         // Bei Wettin liegen im Umkreis von 400 m ein Hafen, eine Slipanlage, ein Liegeplatz
-        // und eine Tonne — die fingen den Tipp ab, und die Schleuse war kaum zu treffen.
+        // und eine Tonne, die fingen den Tipp ab, und die Schleuse war kaum zu treffen.
         // Was auf der eigenen Route liegt, hat Vorrang vor dem, was daneben steht.
         symboleNachOben()
         mapView.invalidate()
@@ -803,12 +801,11 @@ fun OsmMap(
     }
 
     /**
-     * Der Marker **gleitet**, statt von Fix zu Fix zu wandern.
+     * Der Marker gleitet, statt von Fix zu Fix zu wandern.
      *
      * Interpoliert man zwischen zwei Messungen, läuft der Marker auf eine Stelle zu, an
-     * der man längst vorbei ist, und setzt danach neu an — das war das Stocken. Hier
-     * rechnet [DeadReckoner] aus Fahrt und Kurs fortlaufend weiter, wo das Boot jetzt
-     * sein müsste, und zieht die Schätzung sanft nach, wenn eine Messung eintrifft.
+     * der man längst vorbei ist, und setzt danach neu an. Hier rechnet [DeadReckoner] aus Fahrt
+     * und Kurs fortlaufend weiter und zieht die Schätzung bei jeder Messung sanft nach.
      *
      * Gezeichnet wird im Takt des Bildschirms, nicht in einer festen 16-ms-Schleife.
      */
@@ -837,13 +834,13 @@ fun OsmMap(
      * Wohin die Karte gedreht sein soll. Bei „Fahrtrichtung oben" gegen den Kurs, sonst
      * Norden.
      *
-     * Genommen wird der **geglättete** Kurs aus [DeadReckoner], nicht der rohe aus dem
-     * GPS. Der kommt einmal je Sekunde und sprang die Karte in Stufen weiter — genau das
+     * Genommen wird der geglättete Kurs aus [DeadReckoner], nicht der rohe aus dem
+     * GPS. Der kommt einmal je Sekunde und sprang die Karte in Stufen weiter, genau das
      * Stocken, das beim Marker längst behoben war.
      */
     fun sollDrehung(): Float {
         if (orientation != de.kewl.boatspeedy.data.MapOrientation.COURSE) return 0f
-        // Solange die Koppelnavigation noch keine Position hat, steht ihr Kurs auf null —
+        // Solange die Koppelnavigation noch keine Position hat, steht ihr Kurs auf null,
         // die Karte bliebe nach Norden ausgerichtet, und zwischen den beiden Einstellungen
         // wäre kein Unterschied zu sehen. Bis dahin zählt der rohe Kurs aus dem GPS.
         val kurs = if (reckoner.lat != null) reckoner.headingDeg else courseDeg ?: return 0f
@@ -853,23 +850,23 @@ fun OsmMap(
     /**
      * Setzt Position, Kartendrehung und Pfeilrichtung in einem Zug.
      *
-     * **Der Pfeil hängt an der Kartendrehung.** osmdroid dreht die Zeichenfläche um die
+     * Der Pfeil hängt an der Kartendrehung. osmdroid dreht die Zeichenfläche um die
      * Ausrichtung der Karte und rechnet sie bei einem Marker wieder heraus
      * (`-Ausrichtung - Peilung`), sodass am Ende schlicht `-Peilung` auf dem Schirm steht.
      * Bei „Norden oben" stimmte das. Bei gedrehter Karte zeigte der Pfeil weiter in die
-     * Himmelsrichtung, während sich alles andere darunter drehte — er schien in einer
+     * Himmelsrichtung, während sich alles andere darunter drehte, er schien in einer
      * beliebigen Richtung festzuhängen. Gewollt ist: Schirmwinkel = Kurs + Kartendrehung,
      * also senkrecht nach oben, sobald die Karte der Fahrt folgt.
      */
     fun male() {
-        // **Zuerst drehen, dann den Marker setzen.** Andersherum stand der Ausstieg
+        // Zuerst drehen, dann den Marker setzen. Andersherum stand der Ausstieg
         // „noch keine Schätzung vorhanden" vor der Drehung, und die Karte blieb nach
         // Norden stehen, obwohl der Kurs längst bekannt war.
         val drehung = sollDrehung()
         if (mapView.mapOrientation != drehung) {
-            // **Ohne Layoutlauf.** `mapOrientation = x` ruft in osmdroid requestLayout()
-            // *und* invalidate(). Bei jedem Bild neu vermessen zu lassen — die Kartenansicht
-            // steckt in einer eingebetteten Android-Ansicht, das zieht den ganzen Baum mit —
+            // Ohne Layoutlauf. `mapOrientation = x` ruft in osmdroid requestLayout()
+            // *und* invalidate(). Bei jedem Bild neu vermessen zu lassen, die Kartenansicht
+            // steckt in einer eingebetteten Android-Ansicht, das zieht den ganzen Baum mit,
             // war das Stocken beim Drehen. Die zweistellige Fassung setzt nur den Wert; das
             // Neuzeichnen stoßen wir unten selbst an, und die Ausrichtung wird ohnehin erst
             // beim Zeichnen ausgewertet.
@@ -889,7 +886,7 @@ fun OsmMap(
 
     LaunchedEffect(mapView, currentLat == null, orientation) {
         if (currentLat == null) {
-            // Ohne Position gibt es keinen Kurs — dann bleibt Norden oben, sonst stünde
+            // Ohne Position gibt es keinen Kurs, dann bleibt Norden oben, sonst stünde
             // die Karte für immer schief, wie der letzte Fix sie hinterlassen hat.
             if (mapView.mapOrientation != 0f) {
                 mapView.mapOrientation = 0f
@@ -901,7 +898,7 @@ fun OsmMap(
         var lastNanos = 0L
         while (true) {
             // Steht alles still, kostet das Zeichnen nur Strom. Dann warten wir auf die
-            // nächste Messung, statt jedes Bild durchzurechnen — nur ein Umschalten der
+            // nächste Messung, statt jedes Bild durchzurechnen, nur ein Umschalten der
             // Ausrichtung wird auch im Stand sofort übernommen.
             if (!reckoner.isBusy(System.currentTimeMillis())) {
                 lastNanos = 0L
@@ -941,7 +938,7 @@ fun OsmMap(
             else -> null
         }
         // Nur das erste Einmitten passiert hier. Danach führt der Bildlauf oben die Karte
-        // an der geglätteten Position nach – zwei Stellen, die zentrieren, kämen sich in
+        // an der geglätteten Position nach, zwei Stellen, die zentrieren, kämen sich in
         // die Quere und ergäben genau das Ruckeln, das wir loswerden wollen.
         if (target != null && (!centered || onFallback)) {
             mapView.controller.setZoom(zoom)
@@ -1018,8 +1015,8 @@ fun AnchorMap(
 }
 
 /**
- * Bildgröße für den Blitz-Abruf: **ein Bildpunkt je Kilometer**, also die Auflösung der
- * Messdaten. Mehr anzufordern bringt nichts — der DWD vergrößert dann selbst mit harten
+ * Bildgröße für den Blitz-Abruf: ein Bildpunkt je Kilometer, also die Auflösung der
+ * Messdaten. Mehr anzufordern bringt nichts, der DWD vergrößert dann selbst mit harten
  * Kanten. Das Radar rechnet nicht mehr so: es holt immer das feste Gebiet.
  */
 private fun radarPixels(box: MercatorBox, centerLat: Double): Pair<Int, Int> {
@@ -1042,7 +1039,7 @@ private fun buildFrame(
 /** So lange wird auf eine Position gewartet, bevor die Karte auf den Ersatzort geht. */
 private const val FALLBACK_WAIT_MS = 1_500L
 
-/** Rand um den sichtbaren Ausschnitt – so viel Schwenk verträgt der Blitz-Abruf. */
+/** Rand um den sichtbaren Ausschnitt, so viel Schwenk verträgt der Blitz-Abruf. */
 private const val RADAR_PAD = 1.8
 
 /**
@@ -1054,8 +1051,7 @@ private const val RENDER_PAD = 1.4
 /**
  * Wartet, bis die Karte vermessen und auf die Position zentriert ist. Ohne das liefert
  * `boundingBox` einen unbrauchbaren Ausschnitt (Größe 0, Mittelpunkt 0/0), das Radar
- * würde für die falsche Fläche geladen und erst die nächste Prüfung holt das Richtige —
- * genau der eine leere Durchlauf, den man vorher gesehen hat.
+ * würde für die falsche Fläche geladen und erst die nächste Prüfung holt das Richtige.
  */
 private suspend fun awaitMapReady(map: MapView, centered: () -> Boolean): Boolean {
     repeat(60) { // höchstens ~6 s
@@ -1091,7 +1087,7 @@ private fun trimRendered(
 
 /**
  * Durchsichtige Trefferfläche für ein Seezeichen. Gezeichnet hat das Symbol längst die
- * Kachel von OpenSeaMap — hier geht es nur darum, dass man es treffen kann. Ein Finger
+ * Kachel von OpenSeaMap, hier geht es nur darum, dass man es treffen kann. Ein Finger
  * ist ungenauer als ein Zeiger, deshalb deutlich größer als das Symbol darunter.
  */
 private fun seamarkHitArea(context: android.content.Context): android.graphics.drawable.Drawable {
@@ -1101,10 +1097,10 @@ private fun seamarkHitArea(context: android.content.Context): android.graphics.d
 }
 
 /**
- * Zeigt, wo Norden liegt — und schaltet auf Antippen zwischen „Norden oben" und
+ * Zeigt, wo Norden liegt, und schaltet auf Antippen zwischen „Norden oben" und
  * „Fahrtrichtung oben" um.
  *
- * Er steht in **beiden** Ausrichtungen da. Nur bei gedrehter Karte zu erscheinen wäre
+ * Er steht in beiden Ausrichtungen da. Nur bei gedrehter Karte zu erscheinen wäre
  * folgerichtig gewesen, solange er bloß Auskunft gab; als Schalter wäre er damit aber
  * genau dann verschwunden, wenn man ihn zum Zurückschalten braucht.
  *
@@ -1118,9 +1114,9 @@ fun NorthArrow(
     courseUp: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    // Die eingeschaltete Fahrtrichtung ist **ausgefüllt**, Norden bleibt hell. Allein an
+    // Die eingeschaltete Fahrtrichtung ist ausgefüllt, Norden bleibt hell. Allein an
     // der Nadel war die Einstellung nicht abzulesen: Sie steht bei Norden immer senkrecht,
-    // und bei Fahrtrichtung tut sie das auch — nämlich immer dann, wenn man gerade nach
+    // und bei Fahrtrichtung tut sie das auch, nämlich immer dann, wenn man gerade nach
     // Norden fährt. Zwei gleich aussehende Zustände an einem Schalter sind keiner.
     val grund = if (courseUp) {
         MaterialTheme.colorScheme.primary
@@ -1165,8 +1161,8 @@ fun NorthArrow(
 /**
  * Zeigt das eingestellte Fahrzeug und wechselt es auf Antippen.
  *
- * Der Weg über die Einstellungen war nicht das Problem — dass die Einstellung auf der
- * Karte **nicht abzulesen** war, schon. Zweimal ist deshalb an derselben Stelle gesucht
+ * Der Weg über die Einstellungen war nicht das Problem, dass die Einstellung auf der
+ * Karte nicht abzulesen war, schon. Zweimal ist deshalb an derselben Stelle gesucht
  * worden, obwohl die Antwort „mit dem Motorboot darfst du dort nicht" lautete. Ein Verbot
  * gilt je Fahrzeug; dann muss auch zu sehen sein, welches gemeint ist.
  */

@@ -161,7 +161,7 @@ fun AboutScreen(
             // Gezaehlt wird beim Aufsetzen des Fingers, nicht beim fertigen Klick: der Text
             // sitzt in einem scrollbaren Bereich, der schnelle Tipper sonst als Wischen
             // wertet und verschluckt. Der Countdown steht bewusst als Text darunter und
-            // nicht als Toast – die Systemmeldungen kamen den schnellen Tippern in die Quere.
+            // nicht als Toast, die Systemmeldungen kamen den schnellen Tippern in die Quere.
             var taps by remember { mutableIntStateOf(0) }
             val versionLabel = "${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}"
             val unlockedText = stringResource(R.string.dev_unlocked)

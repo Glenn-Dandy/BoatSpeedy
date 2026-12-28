@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Dauer-Alarme (Ladestand erreicht / niedriger Ladestand): der Ton läuft in Schleife,
- * bis der Nutzer ihn **quittiert** – per Lautstärketaste, Antippen des Banners in der App
+ * bis der Nutzer ihn quittiert, per Lautstärketaste, Antippen des Banners in der App
  * oder „Stumm" in der Benachrichtigung.
  */
 object AlarmController {

@@ -36,10 +36,10 @@ class BatteryScanner(
     private val found = LinkedHashMap<String, ScanDevice>()
 
     /**
-     * Scannt **ungefiltert**.
+     * Scannt ungefiltert.
      *
      * Ein Filter auf Service-UUIDs war zu eng: Geräte, die gar keine bewerben, kommen dann
-     * nie durch — das Shunt-Messgerät etwa zeigt seine Dienste erst nach dem Verbinden.
+     * nie durch, das Shunt-Messgerät etwa zeigt seine Dienste erst nach dem Verbinden.
      * Es wird also alles aufgenommen, was einen Namen hat; namenlose Geräte (meist
      * zufällig benannte Telefone in der Nähe) bleiben draußen, damit die Liste kurz bleibt.
      * Sortiert wird in der Oberfläche: erkannte zuerst, der Rest darunter.
@@ -47,7 +47,7 @@ class BatteryScanner(
     fun start(): Boolean {
         val ad = adapter
         if (ad == null || !ad.isEnabled) return false
-        // Sauberer Neustart – verhindert „Scan-Fehler 1" (ALREADY_STARTED).
+        // Sauberer Neustart, verhindert „Scan-Fehler 1" (ALREADY_STARTED).
         stopInternal()
         found.clear()
         onResults(emptyList())

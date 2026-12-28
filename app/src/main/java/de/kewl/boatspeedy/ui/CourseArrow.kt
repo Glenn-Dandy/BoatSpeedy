@@ -20,15 +20,15 @@ import de.kewl.boatspeedy.nav.shortestTurn
 
 /**
  * Zeigt, wohin gedreht werden muss, um auf das Ziel zuzuhalten: senkrecht = Kurs stimmt,
- * nach rechts = nach steuerbord. Nicht die Himmelsrichtung, sondern die **Abweichung** —
+ * nach rechts = nach steuerbord. Nicht die Himmelsrichtung, sondern die Abweichung,
  * so muss man beim Steuern die Karte nicht lesen.
  *
  * Ohne Fahrt kennt das GPS keinen Kurs. Der Pfeil wird dann ausgegraut und behält seine
  * letzte Richtung, statt zu verschwinden oder wild zu kreiseln.
  *
  * Gedreht wird weich: das GPS liefert etwa einmal je Sekunde, und ein Sprung von zehn
- * Grad je Meldung ruckelt sichtbar. Der Weg wird dabei **fortlaufend** gerechnet, nicht
- * auf 0–360 zurückgefaltet — sonst nimmt der Pfeil beim Übergang von 359° auf 1° den
+ * Grad je Meldung ruckelt sichtbar. Der Weg wird dabei fortlaufend gerechnet, nicht
+ * auf 0–360 zurückgefaltet, sonst nimmt der Pfeil beim Übergang von 359° auf 1° den
  * langen Weg und dreht einmal ganz herum.
  */
 @Composable

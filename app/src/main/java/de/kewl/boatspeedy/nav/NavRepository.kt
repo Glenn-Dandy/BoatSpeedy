@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Prozessweiter Halter des gesetzten Ziels — nach dem Vorbild von `AnchorRepository`.
+ * Prozessweiter Halter des gesetzten Ziels, nach dem Vorbild von `AnchorRepository`.
  *
  * Der Weg gehört nicht in den Bildschirm, sondern zur Fahrt: er soll bestehen bleiben,
  * wenn man zwischen Dashboard und Karte wechselt, und erst verschwinden, wenn man ihn
@@ -26,13 +26,13 @@ object NavRepository {
     private val _target = MutableStateFlow<NavTarget?>(null)
     val target: StateFlow<NavTarget?> = _target.asStateFlow()
 
-    /** Zählt hoch, sobald ein Ziel erreicht wurde – die Oberfläche meldet es dann einmal. */
+    /** Zählt hoch, sobald ein Ziel erreicht wurde, die Oberfläche meldet es dann einmal. */
     private val _arrived = MutableStateFlow(0)
     val arrived: StateFlow<Int> = _arrived.asStateFlow()
 
     /**
      * Ein festgelegter Startpunkt für die Planung. Ist einer gesetzt, wird von dort
-     * gerechnet statt vom Boot — man sitzt zu Hause und plant die Fahrt von der Slippe
+     * gerechnet statt vom Boot, man sitzt zu Hause und plant die Fahrt von der Slippe
      * zum Ziel, nicht vom Schreibtisch aus.
      */
     private val _planStart = MutableStateFlow<LatLon?>(null)
@@ -42,7 +42,7 @@ object NavRepository {
 
     /**
      * Unterhalb dieser Fahrt liefert das GPS keinen brauchbaren Kurs mehr, sondern
-     * Rauschen — der Pfeil würde im Stand kreiseln.
+     * Rauschen, der Pfeil würde im Stand kreiseln.
      */
     const val MIN_COURSE_SPEED_MS = 0.5f
 
@@ -69,7 +69,7 @@ object NavRepository {
         _target.value = null
     }
 
-    /** Ziel und Startpunkt zusammen verwerfen — der Weg zurück zum leeren Blatt. */
+    /** Ziel und Startpunkt zusammen verwerfen, der Weg zurück zum leeren Blatt. */
     fun clearAll() {
         _target.value = null
         _planStart.value = null
@@ -83,9 +83,9 @@ object NavRepository {
      * Aktuelle Position einspeisen. Räumt das Ziel ab, sobald es erreicht ist, und gibt
      * dann true zurück.
      *
-     * Nebenbei wird der Weg **nachgeführt**: er beginnt immer an der aktuellen Position,
-     * Zurückgelegtes fällt weg, und die Entfernung schrumpft entsprechend — beim Näherkommen
-     * wie beim Entfernen. Vorher stand beides starr, wie es einmal berechnet worden war.
+     * Nebenbei wird der Weg nachgeführt: er beginnt immer an der aktuellen Position,
+     * Zurückgelegtes fällt weg, und die Entfernung schrumpft entsprechend, beim Näherkommen wie
+     * beim Entfernen.
      */
     fun onLocation(lat: Double, lon: Double): Boolean {
         val t = _target.value ?: return false
@@ -93,7 +93,7 @@ object NavRepository {
         // nicht beim Fahren und verschwindet nicht, wenn man zufällig am Ziel vorbeikommt.
         if (t.plannedFrom != null) return false
         val here = LatLon(lat, lon)
-        // **Nachfahren** einer gespeicherten Route oder Fahrt: erst die Anfahrt zum Start,
+        // Nachfahren einer gespeicherten Route oder Fahrt: erst die Anfahrt zum Start,
         // dann vorwärts der Strecke folgen.
         if (t.folge != null) {
             var ab = t.folge
@@ -125,7 +125,7 @@ object NavRepository {
                 path = listOf(here, t.target),
                 distanceM = distanceM(here, t.target),
             )
-            // Die Route bleibt stehen, wie sie berechnet wurde – nur die Reststrecke
+            // Die Route bleibt stehen, wie sie berechnet wurde, nur die Reststrecke
             // schrumpft, während man ihr folgt.
             NavMode.ROUTE -> t.copy(distanceM = remainingAlong(t.path, here))
         }

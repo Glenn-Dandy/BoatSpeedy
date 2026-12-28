@@ -16,7 +16,7 @@ import org.osmdroid.views.overlay.Overlay
  *
  * Bewusst anders als die Pfeile der eigenen Spur, damit beides auf demselben Fluss nicht
  * zu verwechseln ist: offen statt gefüllt, blasses Wasserblau statt Spurfarbe, halb
- * durchsichtig, und **unter** Route und Spur eingehängt — die Strömung ist Hintergrund,
+ * durchsichtig, und unter Route und Spur eingehängt, die Strömung ist Hintergrund,
  * die eigene Fahrt ist die Hauptsache.
  *
  * Kein Marker je Winkel: bei einem langen Fluss wären das Hunderte Objekte, die osmdroid

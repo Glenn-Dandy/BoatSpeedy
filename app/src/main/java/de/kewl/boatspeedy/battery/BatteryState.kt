@@ -26,7 +26,7 @@ data class BatteryData(
     val dischargeA: Float get() = if (currentA < 0) -currentA else 0f
 
     /** Momentanleistung in W (P = U·I); vorzeichenbehaftet wie der Strom (negativ = Entladen).
-     *  Das BMS liefert keine Leistung – sie wird aus Spannung × Strom berechnet. */
+     *  Das BMS liefert keine Leistung, sie wird aus Spannung × Strom berechnet. */
     val powerW: Float get() = voltage * currentA
 }
 

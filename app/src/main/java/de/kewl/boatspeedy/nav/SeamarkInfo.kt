@@ -9,7 +9,7 @@ import org.json.JSONObject
  * sind das meist drei: die Sperrzeit im Winter, die Saison, die Sperrzeit danach. In einer
  * Zeile hintereinandergeschrieben liest sie niemand, gerade nicht vom Boot aus.
  *
- * Getrennt wird **nur** am Semikolon. Das Komma trennt innerhalb einer Regel die Tage
+ * Getrennt wird nur am Semikolon. Das Komma trennt innerhalb einer Regel die Tage
  * ("Mo-Th 07:00-19:00, Fr-Su 07:00-21:00") und gehört zusammen.
  */
 fun openingHoursLines(raw: String): String =
@@ -37,11 +37,11 @@ data class SeamarkInfo(
 /**
  * Fragt, was an einer angetippten Stelle steht.
  *
- * Die Kacheln von OpenSeaMap **zeichnen** die Seezeichen, sind aber Bilder — antippbar
+ * Die Kacheln von OpenSeaMap zeichnen die Seezeichen, sind aber Bilder, antippbar
  * ist daran nichts, und die Werte stehen ohnehin nicht darin. Für die Auskunft führt
  * kein Weg an den Rohdaten vorbei.
  *
- * Deshalb genau **eine** Abfrage je bewusstem Antippen, nicht dauernd im Hintergrund:
+ * Deshalb genau eine Abfrage je bewusstem Antippen, nicht dauernd im Hintergrund:
  * Die öffentlichen Overpass-Server sind knapp, und ein Seezeichen ist Beiwerk gegenüber
  * einer Route.
  */
@@ -803,7 +803,7 @@ object SeamarkSource {
     /**
      * Baut aus den Merkmalen eines Zeichens lesbare Zeilen.
      *
-     * Was nicht sicher zu deuten ist, landet **roh** in [SeamarkInfo.raw] statt
+     * Was nicht sicher zu deuten ist, landet roh in [SeamarkInfo.raw] statt
      * weggelassen oder geraten zu werden: Bei einem Zeichen auf dem Wasser ist eine
      * erfundene Bedeutung schlimmer als ein unübersetztes Kürzel.
      */
@@ -820,7 +820,7 @@ object SeamarkSource {
     private fun describeIn(tags: Map<String, String>, w: Words): SeamarkInfo? {
         val type = tags["seamark:type"] ?: return null
         if (type == "sounding" || type.isBlank()) return null
-        // **Schleusentore sind keine eigene Auskunft.** An der Oeblitzschleuse tragen die
+        // Schleusentore sind keine eigene Auskunft. An der Oeblitzschleuse tragen die
         // beiden Tore `seamark:type=gate` und sonst nichts; sie liegen 24 m neben der
         // Kammer, und wer die Schleuse antippen wollte, bekam ein Fenster mit dem Wort
         // „gate". Die Schleuse daneben weiß Name, Zeiten und Telefon, sie ist gemeint.

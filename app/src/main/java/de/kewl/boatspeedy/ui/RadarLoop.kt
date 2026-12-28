@@ -58,11 +58,10 @@ private const val RADAR_DECODE_PARALLEL = 2
 /**
  * Lädt die Radarschleife, solange [active] ist und die App im Vordergrund steht.
  *
- * **Ein Lauf, nicht eine Uhrzeit.** Vorher wurde jeder Frame ohne Lauf angefragt, und der
- * DWD lieferte den jeweils neuesten. Erschien während des Ladens ein neuer, mischte die
- * Schleife zwei Vorhersagen, und der Regen sprang beim Abspielen. Jetzt gehört jede
- * Schleife zu genau einem Lauf. Ein neuer wird im Hintergrund vollständig geladen und
- * erst dann gegen den alten getauscht, so bleibt das Bild stehen, bis der neue ganz da ist.
+ * Ein Lauf, nicht eine Uhrzeit. Ohne Angabe liefert der DWD den jeweils neuesten, und die
+ * Schleife mischte zwei Vorhersagen: Der Regen spränge beim Abspielen. Ein neuer wird im
+ * Hintergrund vollständig geladen und erst dann gegen den alten getauscht, so bleibt das Bild
+ * stehen, bis der neue ganz da ist.
  *
  * Nur der erste Lauf erscheint Frame für Frame, damit sofort etwas zu sehen ist.
  */
@@ -118,8 +117,7 @@ fun rememberRadarLoop(active: Boolean): RadarLoopState {
 
 /**
  * Holt die Frames eines Laufs, von der Platte, sonst vom DWD. In der Reihenfolge der
- * Schleife, damit der Anfang zuerst steht, aber [RADAR_PARALLEL] auf einmal. Vorher ging
- * es in Vierergruppen, und jede Gruppe wartete auf ihren langsamsten Frame.
+ * Schleife, damit der Anfang zuerst steht, aber [RADAR_PARALLEL] auf einmal.
  */
 private suspend fun loadRun(
     run: RadarRun,

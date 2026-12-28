@@ -16,7 +16,7 @@ import java.util.TimeZone
 
 /**
  * Liest eine GPX-Datei (auch von anderen Programmen) und erzeugt daraus eine [SavedTrip].
- * Übernommen werden Wegpunkte (`trkpt`/`rtept`/`wpt`) mit lat/lon und – falls vorhanden –
+ * Übernommen werden Wegpunkte (`trkpt`/`rtept`/`wpt`) mit lat/lon und, falls vorhanden,
  * `time`. Geschwindigkeit wird aus Strecke/Zeit zwischen den Punkten abgeleitet;
  * Verbrauch/SoC sind bei fremden Tracks unbekannt. Bei eigenen Dateien kommen Strecke,
  * Zeiten, Verbrauch und Energie aus den BoatSpeedy-Erweiterungen zurück.

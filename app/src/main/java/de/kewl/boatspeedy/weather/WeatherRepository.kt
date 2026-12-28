@@ -27,11 +27,11 @@ data class WeatherWarning(
 )
 
 /**
- * Das aktuelle Wetter am Standort — Messwerte der nächstgelegenen DWD-Station.
+ * Das aktuelle Wetter am Standort, Messwerte der nächstgelegenen DWD-Station.
  *
- * Wichtig zu wissen und in der Anzeige erwähnt: das ist **keine Vorhersage für den Punkt,
- * an dem du stehst**, sondern was die nächste Station misst. An der Küste können das
- * einige Kilometer sein, und dann regnet es über dir, während „trocken" gemeldet wird.
+ * Keine Vorhersage für den eigenen Standort, sondern was die nächste Station misst. An der
+ * Küste können das einige Kilometer sein, und dann regnet es über dir, während „trocken"
+ * gemeldet wird.
  */
 data class CurrentWeather(
     val temperatureC: Double?,
@@ -42,7 +42,7 @@ data class CurrentWeather(
     val windKmh: Double?,
     val gustKmh: Double?,
     val windDirDeg: Int?,
-    /** Entfernung zur Station in Metern – macht die Angabe einschätzbar. */
+    /** Entfernung zur Station in Metern, macht die Angabe einschätzbar. */
     val stationDistanceM: Int?,
     val stationName: String?,
 )

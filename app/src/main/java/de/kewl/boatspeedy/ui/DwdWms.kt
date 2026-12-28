@@ -8,7 +8,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /** DWD-Radar-Layer (offener GeoServer, CC BY 4.0). Achtung: exakter (groß geschriebener)
- *  Layer-Name — der kleingeschriebene existiert nicht („LayerNotDefined"). */
+ *  Layer-Name, der kleingeschriebene existiert nicht („LayerNotDefined"). */
 const val DWD_RADAR_LAYER = "Radar_rv_product_1x1km_ger" // RADOLAN-RV: −1 h … +2 h, PT5M
 const val DWD_LIGHTNING_LAYER = "Blitzdichte" // nur Ist-Zeit (keine Zukunft)
 
@@ -79,13 +79,11 @@ fun radarRunCandidates(nowMs: Long, count: Int = 7): List<Long> {
  * Die Frames eines Vorhersagelaufs: die Messung zu seiner Bezugszeit, danach die
  * Vorhersage in Fünf-Minuten-Schritten bis +2 h.
  *
- * Vorher entstand die Liste aus der Uhrzeit, auf fünf Minuten abgerundet. Der neueste Lauf
- * ist aber meist einen Schritt älter, und dann gab es den letzten Frame bei ihm noch gar
- * nicht: +120 min blieb leer und fiel deshalb weg. Gerechnet ab dem Lauf selbst ist jeder
- * Frame vorhanden.
+ * Gerechnet wird ab dem Lauf, nicht ab der Uhrzeit: Der neueste Lauf ist meist einen Schritt
+ * älter, und sein letzter Frame fehlte sonst.
  */
 fun radarFramesFor(refMs: Long): List<RadarFrame> {
-    // Ortszeit zum Ablesen – ein „+30 min" allein sagt nichts, wenn die Liste älter ist
+    // Ortszeit zum Ablesen, ein „+30 min" allein sagt nichts, wenn die Liste älter ist
     // als der Blick auf den Bildschirm.
     val clockFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
     return (0..RADAR_RANGE_MIN / RADAR_STEP_MIN).map { i ->

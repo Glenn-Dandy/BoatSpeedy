@@ -217,7 +217,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-        // Sobald eine Position da ist (GPS-Fix), sofort prüfen – beim Rausfahren
+        // Sobald eine Position da ist (GPS-Fix), sofort prüfen, beim Rausfahren
         // soll eine Warnung gleich kommen, nicht erst beim nächsten 10-Min-Tick.
         viewModelScope.launch {
             _gps.map { it.latitude != null && it.longitude != null }
@@ -554,7 +554,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
     /** Fahrt starten (Vordergrunddienst, misst auch im Hintergrund weiter). */
     fun startTrip() = LocationService.start(getApplication<Application>())
 
-    /** Fahrt stoppen – Kennzahlen bleiben stehen. */
+    /** Fahrt stoppen, Kennzahlen bleiben stehen. */
     fun stopTrip() = LocationService.stop(getApplication<Application>())
 
     // --- Settings-Schreibzugriffe ---
@@ -753,7 +753,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
         val raw = gps.speedMs
         val acc = gps.accuracyM
         val jetzt = SystemClock.elapsedRealtimeNanos()
-        // **Nur ein frischer Fix zählt.** Drinnen kommen keine neuen Positionen, die
+        // Nur ein frischer Fix zählt. Drinnen kommen keine neuen Positionen, die
         // Satellitenmeldungen schicken aber die alte immer wieder durch; ihr Tempo stand
         // dann fest auf dem Tacho, als wäre es gerade gemessen.
         val frisch = gps.fixNanos?.let { jetzt - it <= HALTEN_NS } ?: false
@@ -761,7 +761,7 @@ class SpeedViewModel(app: Application) : AndroidViewModel(app) {
         val good = frisch && raw != null && (acc == null || acc <= MAX_ACCURACY_M)
 
         if (!good) {
-            // A: kurze Aussetzer/schlechte Fixes überbrücken – letzten Wert halten,
+            // A: kurze Aussetzer/schlechte Fixes überbrücken, letzten Wert halten,
             // erst nach [HALTEN_NS] ohne brauchbaren Fix auf „--" fallen.
             val seit = lastGoodNanos?.let { jetzt - it }
             if (seit == null || seit > HALTEN_NS) {

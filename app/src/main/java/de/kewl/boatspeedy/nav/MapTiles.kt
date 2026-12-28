@@ -14,7 +14,7 @@ import kotlin.math.floor
 
 /** Eine Kachel, benannt nach ihrer Südwestecke. */
 data class TileId(val lat: Int, val lon: Int) {
-    /** Etwa `n50e011` — dieselbe Schreibweise wie bei Höhendaten. */
+    /** Etwa `n50e011`, dieselbe Schreibweise wie bei Höhendaten. */
     val name: String
         get() {
             val ns = if (lat >= 0) "n" else "s"
@@ -30,15 +30,14 @@ data class SeamarkPoi(val lat: Double, val lon: Double, val tags: Map<String, St
 data class StoredTile(val id: TileId, val bytes: Long, val generated: String?)
 
 /**
- * Die Wasserwege als Kacheln auf dem Gerät — damit Routing ohne Netz auskommt.
+ * Die Wasserwege als Kacheln auf dem Gerät, damit Routing ohne Netz auskommt.
  *
- * Bisher fragte jede Route bei Overpass nach: öffentliche Server, von aller Welt
- * genutzt, und an manchen Tagen scheiterte jede zweite Anfrage. Auf dem Wasser, wo
- * Routing gebraucht wird, gibt es ohnehin oft keinen Empfang.
+ * Die öffentlichen Overpass-Server sind oft überlastet, und auf dem Wasser gibt es oft keinen
+ * Empfang.
  *
  * Eine Kachel ist ein Grad breit und hoch, am Boden etwa 110 x 70 km. Ihr Inhalt hat
  * dieselbe Gestalt wie eine Overpass-Antwort, deshalb liest der Router beides mit
- * demselben Code — nur die Herkunft wechselt.
+ * demselben Code, nur die Herkunft wechselt.
  */
 object MapTiles {
 
@@ -88,23 +87,16 @@ object MapTiles {
     /**
      * Kacheln für eine Strecke von [from] nach [to].
      *
-     * Der Rand wächst **mit der Länge**, und das ist der Kern: Ein Fluss läuft nicht im
-     * Rechteck zwischen Start und Ziel. Der Main zieht bei Frankfurt über den fünfzigsten
-     * Breitengrad nach Norden, bevor er nach Aschaffenburg zurückschwenkt — mit festen
-     * 0,05° Rand fehlte genau diese Reihe, und die Route von Basel scheiterte mit „kein
-     * durchgehender Wasserweg", obwohl der Weg existiert. Nachgerechnet: mit neun Kacheln
-     * findet sich nichts, mit zwölf sind es 425 km.
+     * Der Rand wächst mit der Länge, denn ein Fluss läuft nicht im Rechteck zwischen Start und
+     * Ziel. Der Main zieht bei Frankfurt über den fünfzigsten Breitengrad nach Norden: Von
+     * Basel findet sich mit neun Kacheln nichts, mit zwölf sind es 425 km.
      *
-     * **Mindestens eine volle Kachelreihe.** Ein Anteil der Luftlinie allein war das
-     * falsche Maß: Wie weit ein Fluss ausholt, hängt nicht davon ab, wie weit man fährt.
-     * Uhlstädt–Bernburg ist in der Länge nur 0,27° breit, der Rand daraus 0,215° — und
-     * die Saale weicht zwischen Merseburg und Bad Dürrenberg 0,12° über den zwölften
-     * Längengrad aus. Diese 37,5 km Fluss liegen ausschließlich in der Nachbarkachel; ohne
-     * sie riss das Netz bei Merseburg, und dieselbe Meldung kam wie am Main.
+     * Mindestens eine volle Kachelreihe, auch bei kurzen Strecken: Zwischen Uhlstädt und
+     * Bernburg weicht die Saale 0,12° über den zwölften Längengrad aus, 37,5 km Fluss liegen
+     * nur in der Nachbarkachel.
      *
-     * Ein Grad ist die Kachelbreite. Damit ist der Nachbar per Bauart immer dabei, und ein
-     * Ausweichen von einem Zehntelgrad kann nicht mehr durchfallen. Der Anteil bleibt
-     * darüber für lange Strecken, wo ein Fluss auch entsprechend weiter ausholt.
+     * Ein Grad ist die Kachelbreite, der Nachbar ist damit immer dabei. Der Anteil an der Länge
+     * zählt erst bei langen Strecken.
      */
     fun tilesForRoute(from: LatLon, to: LatLon): List<TileId> {
         val latSpan = kotlin.math.abs(from.lat - to.lat)
@@ -118,11 +110,11 @@ object MapTiles {
         )
     }
 
-    /** Fristen für die Nachfrage vor einer Route — kurz, damit sie ohne Netz nicht bremst. */
+    /** Fristen für die Nachfrage vor einer Route, kurz, damit sie ohne Netz nicht bremst. */
     const val PEEK_CONNECT_MS = 2_500
     const val PEEK_READ_MS = 5_000
 
-    /** Eine volle Kachelreihe — der Nachbar ist damit immer dabei. */
+    /** Eine volle Kachelreihe, der Nachbar ist damit immer dabei. */
     private const val MIN_ROUTE_PAD = 1.0
     private const val MAX_ROUTE_PAD = 2.0
 
@@ -150,22 +142,17 @@ object MapTiles {
     /**
      * Kacheln, die zwar daliegen, aber älter sind als der Stand auf dem Server.
      *
-     * Ohne diese Prüfung wird eine einmal geholte Kachel **nie** aufgefrischt: [missing]
-     * fragt nur, ob die Datei existiert. Genau daran ist eine Fahrt gescheitert — auf dem
-     * Gerät lagen Kacheln aus dem Deutschland-Lauf, in denen der Grand Canal d'Alsace
-     * fehlte. Ab Basel läuft die Fahrrinne aber über die französische Seite, und so riss
-     * das Netz mitten im Rhein, während der Server die vollständigen Daten längst hatte.
+     * [missing] fragt nur, ob die Datei existiert. Eine alte Kachel kann aber Lücken haben,
+     * etwa ohne den Grand Canal d'Alsace, und dann reißt das Netz mitten im Rhein.
      *
-     * Verglichen wird **je Kachel**, nicht gegen ein Gesamtdatum.
+     * Verglichen wird je Kachel, nicht gegen ein Gesamtdatum.
      *
-     * Ein Lauf über ein einzelnes Land schneidet trotzdem alle Kacheln neu — ein Fluss
-     * läuft über die Grenze, und die Kachel braucht beide Seiten. Am Gesamtdatum gemessen
-     * galt danach alles als veraltet: Nach einem Deutschland-Lauf wollte die App auch die
-     * portugiesischen Kacheln neu holen. Der Server datiert eine Kachel jetzt nur um, wenn
-     * sich ihr Inhalt geändert hat, und schreibt das Datum in den Index-Eintrag.
+     * Jeder Lauf schneidet alle Kacheln neu, auch der über ein einzelnes Land. Der Server
+     * datiert eine Kachel nur um, wenn sich ihr Inhalt geändert hat; das Datum steht im
+     * Index-Eintrag.
      *
-     * Fehlt es dort — ein Server mit älterem Verzeichnis —, gilt weiter das Gesamtdatum.
-     * Lieber einmal zu viel geladen als eine Lücke im Netz übersehen.
+     * Fehlt es dort (Server mit älterem Verzeichnis), gilt das Gesamtdatum. Lieber einmal zu
+     * viel geladen als eine Lücke übersehen.
      */
     fun outdated(dir: File, index: Index?): List<StoredTile> {
         val stand = index?.generated?.takeIf { it.isNotBlank() } ?: return emptyList()
@@ -209,14 +196,14 @@ object MapTiles {
     /* ------------------------------ Lesen ------------------------------ */
 
     /**
-     * Gibt die genannten Kacheln **einzeln** heraus, nicht zu einer Antwort verklebt.
+     * Gibt die genannten Kacheln einzeln heraus, nicht zu einer Antwort verklebt.
      *
      * Zusammengeklebt lag der gesamte Ausschnitt als eine Zeichenkette im Speicher und
      * beim Auswerten ein zweites Mal als Objektbaum: bei tausend Kilometern zusammen
      * über dreihundert Megabyte, womit die App abstürzt. So wird immer nur eine Kachel
      * gehalten, und der Aufrufer sammelt daraus, was er braucht.
      *
-     * Liefert `false`, wenn eine Kachel fehlt — dann bliebe ein Loch im Netz, und eine
+     * Liefert `false`, wenn eine Kachel fehlt, dann bliebe ein Loch im Netz, und eine
      * Route mit Loch wäre schlimmer als keine.
      */
     fun forEach(dir: File, ids: List<TileId>, block: (String) -> Unit): Boolean {
@@ -237,7 +224,7 @@ object MapTiles {
     /**
      * Das Verzeichnis des Servers.
      *
-     * @param generated Stand des ganzen Bestands — greift nur noch dort, wo eine Kachel
+     * @param generated Stand des ganzen Bestands, greift nur noch dort, wo eine Kachel
      *   kein eigenes Datum hat.
      * @param tiles Größe je Kachel, für die Frage „was kostet der Download".
      * @param dates Stand je Kachel. Danach entscheidet sich, was aufzufrischen ist.
@@ -277,7 +264,7 @@ object MapTiles {
         return runCatching {
             val tmp = File(dir, "${id.name}.part")
             GZIPOutputStream(tmp.outputStream()).use { it.write(body) }
-            // Erst umbenennen, wenn alles heil ist — sonst bliebe nach einem Abbruch
+            // Erst umbenennen, wenn alles heil ist, sonst bliebe nach einem Abbruch
             // eine halbe Kachel liegen, die beim Lesen als vorhanden gilt.
             if (!tmp.renameTo(file(dir, id))) {
                 tmp.delete()
@@ -313,7 +300,7 @@ object MapTiles {
      * Liest die Seezeichen eines Ausschnitts aus den vorhandenen Kacheln.
      *
      * Fehlende Kacheln werden übergangen, nicht als Fehler behandelt: Anders als beim
-     * Routen ist ein Loch hier harmlos — dann fehlen eben ein paar Zeichen, statt dass
+     * Routen ist ein Loch hier harmlos, dann fehlen eben ein paar Zeichen, statt dass
      * eine Route falsch abbricht.
      */
     fun readSeamarks(
@@ -348,7 +335,7 @@ object MapTiles {
         return out
     }
 
-    /** Wie viele Kacheln ein Umkreis kostet, in Byte — aus dem Verzeichnis des Servers. */
+    /** Wie viele Kacheln ein Umkreis kostet, in Byte, aus dem Verzeichnis des Servers. */
     fun sizeOf(index: Index?, ids: List<TileId>): Long =
         if (index == null) 0L else ids.sumOf { index.tiles[it.name] ?: 0L }
 

@@ -5,14 +5,14 @@ import java.util.UUID
 /**
  * Coulomb-Zähler mit Shunt (meldet sich als `WBMS`, Funkmodul CH9141).
  *
- * **Kein BMS.** Das Gerät misst nur, was durch den Shunt fließt: Spannung, Strom und die
+ * Kein BMS. Das Gerät misst nur, was durch den Shunt fließt: Spannung, Strom und die
  * aufsummierte Energie. Ladestand, Zellspannungen, Temperatur und Kapazität kennt es nicht.
  *
- * Es **sendet von selbst** alle rund 2,7 Sekunden — abgefragt werden muss nichts. Deshalb
+ * Es sendet von selbst alle rund 2,7 Sekunden, abgefragt werden muss nichts. Deshalb
  * ist [pollCommands] leer; die Befehle hier sind Einstellungen, die der Nutzer auslöst.
  *
  * Protokoll aus einem App-Inventor-Projekt gelesen (E-Odin) und gegen einen Mitschnitt
- * geprüft. Anders als bei den BMS ist alles **Big-Endian**.
+ * geprüft. Anders als bei den BMS ist alles Big-Endian.
  */
 class MeterProtocol : BmsProtocol() {
     override val type = BmsType.METER
@@ -27,7 +27,7 @@ class MeterProtocol : BmsProtocol() {
 
     private val buf = ArrayList<Byte>(64)
 
-    /** Nichts anfragen – das Gerät meldet sich von allein. */
+    /** Nichts anfragen, das Gerät meldet sich von allein. */
     override fun pollCommands(cycle: Int): List<ByteArray> = emptyList()
 
     override fun onChunk(chunk: ByteArray, current: BatteryData): BatteryData? {
@@ -48,12 +48,11 @@ class MeterProtocol : BmsProtocol() {
         remainingAh = be(f, 5) / 10f,
         voltage = be(f, 7) / 10f,
         // VORLÄUFIG NEGATIV. Das Gerät meldet nur den Betrag; die Richtung steht in der
-        // Hersteller-App als „Chg/Dchg", im Frame haben wir sie noch nicht gefunden —
+        // Hersteller-App als „Chg/Dchg", im Frame haben wir sie noch nicht gefunden,
         // der einzige Mitschnitt bisher lag bei 0,0 A.
         //
-        // Bis das geklärt ist, wird als Entladen gemeldet. Nicht aus Bequemlichkeit,
-        // sondern weil der umgekehrte Fehler teurer ist: als „Laden" gelesen schaltet die
-        // App in den Lademodus und stellt das GPS ab — mitten in der Fahrt.
+        // Bis das geklärt ist, wird als Entladen gemeldet: Als „Laden" gelesen ginge die App in
+        // den Lademodus und stellte das GPS ab, mitten in der Fahrt.
         currentA = -be(f, 9) / 10f,
         energyKWh = be(f, 15) / 1000f,
     )
@@ -62,7 +61,7 @@ class MeterProtocol : BmsProtocol() {
     private fun be(b: ByteArray, i: Int): Int =
         ((b[i].toInt() and 0xFF) shl 8) or (b[i + 1].toInt() and 0xFF)
 
-    /** Einstellbefehle des Geräts – vom Nutzer ausgelöst, nicht im Poll-Takt. */
+    /** Einstellbefehle des Geräts, vom Nutzer ausgelöst, nicht im Poll-Takt. */
     object Commands {
         /** Aufsummierte Energie auf null setzen. */
         val CLEAR_ENERGY = bytes(0xA5, 0x5A, 0x00, 0x0F, 0x00, 0x00, 0x00, 0x00, 0xF1, 0x00, 0x00, 0x00, 0x00)

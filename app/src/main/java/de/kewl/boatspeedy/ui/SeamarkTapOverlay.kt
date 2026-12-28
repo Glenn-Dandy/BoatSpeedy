@@ -11,11 +11,8 @@ import org.osmdroid.views.overlay.Overlay
  * Nimmt den Tipp auf ein Seezeichen entgegen. Gezeichnet wird nichts, das Symbol kommt
  * aus den Kacheln von OpenSeaMap.
  *
- * Vorher hatte jedes Zeichen einen unsichtbaren Marker von 36 dp. Getroffen hat dann
- * nicht das nächste Zeichen, sondern das zuletzt eingehängte, dessen Fläche den Finger
- * berührte. In Häfen und an Schleusen stehen Dalben, Poller und Schilder dicht an dicht,
- * und das Schild, auf das man zielte, war kaum zu treffen. Hier gewinnt das nächste
- * Zeichen im Umkreis, Festmacher und Pfähle nur, wenn sonst nichts in der Nähe ist.
+ * In Häfen und an Schleusen stehen Dalben, Poller und Schilder dicht an dicht. Deshalb gewinnt
+ * das nächste Zeichen im Umkreis, Festmacher und Pfähle nur, wenn sonst nichts in der Nähe ist.
  */
 class SeamarkTapOverlay(density: Float) : Overlay() {
 
