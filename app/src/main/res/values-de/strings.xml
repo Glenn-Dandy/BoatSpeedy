@@ -167,7 +167,7 @@
     <string name="nav_anchor">Anker</string>
     <string name="anchor_watch_title">Anker-Wache</string>
     <string name="anchor_channel_name">Anker-Wache</string>
-    <string name="anchor_hint">Anker an der aktuellen Position setzen — Alarm, sobald das Boot über den Radius driftet.</string>
+    <string name="anchor_hint">Anker an der aktuellen Position setzen. Alarm, sobald das Boot über den Radius driftet.</string>
     <string name="anchor_set">Anker setzen</string>
     <string name="anchor_raise">Anker einholen</string>
     <string name="anchor_silence">Stumm</string>
@@ -209,7 +209,7 @@
     <string name="notif_always">Auch ohne Fahrt anzeigen</string>
     <string name="notif_always_hint">Zeigt die Werte, solange die App läuft (auch im Hintergrund). Während einer Fahrt zeigt sie der Vordergrunddienst ohnehin.</string>
     <string name="notif_fields_title">Werte</string>
-    <string name="notif_others">Unabhängig davon: Wetterwarnungen (DWD), Anker-Wache, Ladevorgang und quittierpflichtige Alarme haben eigene Benachrichtigungen — einzeln abschaltbar in den Android-App-Einstellungen unter „Benachrichtigungen".</string>
+    <string name="notif_others">Wetterwarnungen (DWD), Anker-Wache, Ladevorgang und quittierpflichtige Alarme haben eigene Benachrichtigungen. Einzeln abschaltbar in den Android-App-Einstellungen unter „Benachrichtigungen".</string>
     <string name="notif_hint">Werte in der Fahrt-Benachrichtigung (Zeile 2 erscheint beim Aufklappen).</string>
     <string name="auto_pause">Auto-Pause unter Strom (A)</string>
     <string name="auto_pause_hint">0 oder leer = aus. Beispiele: 0.05, 0.5, 1.0</string>
@@ -230,7 +230,7 @@
     <string name="weather_radar_source">Datenbasis: Deutscher Wetterdienst</string>
 
     <!-- Lademodus -->
-    <string name="charge_mode">Lademodus – GPS aus</string>
+    <string name="charge_mode">Lademodus, GPS aus</string>
     <string name="charge_current">Ladestrom</string>
     <string name="charge_time_to_full">Voll in</string>
     <string name="charge_full_at">Fertig um</string>
@@ -238,7 +238,7 @@
     <string name="charge_status_channel">Ladevorgang</string>
     <string name="charge_notif_title">Lädt</string>
     <string name="charge_full_title">Batterie voll</string>
-    <string name="charge_full_text">Ladestrom abgeklungen — %1$d %%.</string>
+    <string name="charge_full_text">Ladestrom abgeklungen: %1$d %%.</string>
     <string name="follow_position">Position folgen</string>
 
     <!-- Fahrt-Zeiten -->
@@ -270,15 +270,15 @@
     <!-- Versteckte Entwicklerwerkzeuge -->
     <string name="group_developer">Entwickler</string>
     <string name="cat_developer_desc">BLE-Diagnose für Fehlerberichte</string>
-    <string name="dev_unlocked">Entwicklerwerkzeuge freigeschaltet — siehe Einstellungen</string>
+    <string name="dev_unlocked">Entwicklerwerkzeuge freigeschaltet, siehe Einstellungen</string>
     <string name="dev_countdown">Noch %d Mal tippen für die Entwicklerwerkzeuge</string>
     <string name="diag_title">BLE-Diagnose</string>
-    <string name="diag_intro">Scannt ohne Filter, probiert auf der gewählten Batterie alle BoatSpeedy bekannten Protokolle durch und zeichnet auf, was zurückkommt. Vorher die Hersteller-App schließen — die meisten BMS lassen nur eine Bluetooth-Verbindung gleichzeitig zu. Das Protokoll anschließend teilen und an die Issue hängen.</string>
+    <string name="diag_intro">Scannt ohne Filter, probiert auf der gewählten Batterie alle BoatSpeedy bekannten Protokolle durch und zeichnet auf, was zurückkommt. Vorher die Hersteller-App schließen, die meisten BMS lassen nur eine Bluetooth-Verbindung gleichzeitig zu. Das Protokoll anschließend teilen und an die Issue hängen.</string>
     <string name="diag_pick">Batterie auswählen</string>
     <string name="diag_no_name">(kein Name)</string>
     <string name="diag_share">Protokoll teilen</string>
     <string name="dev_hide">Entwicklerwerkzeuge ausblenden</string>
-    <string name="dev_hidden">Entwicklerwerkzeuge ausgeblendet — siebenmal auf die Versionsnummer in „Über" tippen, um sie zurückzuholen</string>
+    <string name="dev_hidden">Entwicklerwerkzeuge ausgeblendet. Siebenmal auf die Versionsnummer in „Über" tippen, um sie zurückzuholen.</string>
     <string name="dev_updates">Entwicklerversionen anbieten</string>
     <string name="dev_updates_hint">Die Update-Prüfung berücksichtigt dann auch den rollenden Entwicklungsbau, nicht nur Vollversionen.</string>
     <string name="bat_history">Verlauf</string>
@@ -295,12 +295,12 @@
     <string name="nav_route">Route</string>
     <string name="nav_routing">Suche einen Weg …</string>
     <string name="nav_clear">Ziel entfernen</string>
-    <string name="nav_err_far">Für eine Route ohne gespeicherte Kartendaten ist das zu weit. Mit geladenen Karten geht es bis 600 km — die Luftlinie geht ohnehin.</string>
-    <string name="nav_err_busy">Der Kartendienst ist gerade überlastet und antwortet nicht. Später noch einmal — die Luftlinie geht sofort.</string>
-    <string name="nav_err_offline">Keine Verbindung zu den Kartendaten. Draußen ist das normal — die Luftlinie kommt ohne aus.</string>
+    <string name="nav_err_far">Für eine Route ohne gespeicherte Kartendaten ist das zu weit. Mit geladenen Karten geht es bis 600 km. Die Luftlinie geht immer.</string>
+    <string name="nav_err_busy">Der Kartendienst ist überlastet. Bitte später noch einmal versuchen. Die Luftlinie geht sofort.</string>
+    <string name="nav_err_offline">Keine Verbindung zu den Kartendaten. Die Luftlinie geht auch ohne.</string>
     <string name="nav_err_nodata">Hier sind keine Wasserwege verzeichnet.</string>
-    <string name="nav_err_unconnected">Es führt kein durchgehender Wasserweg dorthin — jedenfalls keiner, der verzeichnet ist.</string>
-    <string name="nav_err_notwater">In der Nähe dieser Stelle liegt kein befahrbarer Wasserweg — jedenfalls keiner, der verzeichnet ist.</string>
+    <string name="nav_err_unconnected">Auf der Karte führt kein durchgehender Wasserweg dorthin.</string>
+    <string name="nav_err_notwater">Auf der Karte liegt in der Nähe dieser Stelle kein befahrbarer Wasserweg.</string>
     <string name="nav_arrived">Ziel erreicht</string>
     <string name="bat_show_others">Weitere Geräte anzeigen (%1$d)</string>
     <string name="bat_hide_others">Weitere Geräte ausblenden</string>
@@ -310,7 +310,7 @@
     <string name="meter_full">Auf voll setzen</string>
     <string name="meter_clear">Energie löschen</string>
     <string name="meter_send">Senden</string>
-    <string name="meter_zero_confirm">Den aktuellen Messwert als Nullpunkt übernehmen? Nur machen, wenn gerade kein Strom fließt — sonst sind alle späteren Werte verschoben.</string>
+    <string name="meter_zero_confirm">Den aktuellen Messwert als Nullpunkt übernehmen? Nur machen, wenn gerade kein Strom fließt. Sonst sind alle späteren Werte verschoben.</string>
     <string name="meter_full_confirm">Dem Messgerät sagen, dass die Batterie jetzt voll ist?</string>
     <string name="meter_clear_confirm">Die gezählte Energie auf null zurücksetzen? Der bisherige Stand ist damit weg.</string>
     <string name="nav_weather">Wetter</string>
@@ -380,7 +380,7 @@
     <string name="mapdata_load_count">%1$d Felder laden</string>
     <string name="mapdata_complete">Umkreis vollständig geladen</string>
     <string name="mapdata_loading">Lade %1$d von %2$d</string>
-    <string name="mapdata_failed">Nicht alles konnte geladen werden. Nochmal versuchen — fehlende Felder werden nachgeholt.</string>
+    <string name="mapdata_failed">Nicht alles wurde geladen. Bitte noch einmal versuchen, es werden nur die fehlenden Felder geholt.</string>
     <string name="mapdata_stored">Auf dem Gerät</string>
     <string name="mapdata_nothing">Noch nichts geladen. Routing fragt dann bei jedem Ziel im Netz nach.</string>
     <string name="mapdata_summary">%1$d Felder · %2$.1f MB</string>
@@ -411,7 +411,7 @@
     <string name="nav_move_start">Startpunkt hierher verschieben</string>
     <string name="nav_clear_start">Startpunkt verwerfen</string>
     <string name="nav_to_start">zum Start %1$s</string>
-    <string name="mapdata_outdated">%1$d Felder sind älter als die Daten auf dem Server. Veraltete Felder sehen vollständig aus, können aber Lücken haben — dann bricht eine Route ab, obwohl der Weg existiert.</string>
+    <string name="mapdata_outdated">%1$d Felder sind älter als die Daten auf dem Server. Veraltete Felder können Lücken haben, dann bricht eine Route ab, obwohl der Weg existiert.</string>
     <string name="mapdata_refresh">%1$d Felder auffrischen</string>
     <string name="map_orientation">Kartenausrichtung</string>
     <string name="map_north_up">Norden oben</string>

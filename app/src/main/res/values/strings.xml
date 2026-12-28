@@ -169,7 +169,7 @@
     <string name="nav_anchor">Anchor</string>
     <string name="anchor_watch_title">Anchor watch</string>
     <string name="anchor_channel_name">Anchor watch</string>
-    <string name="anchor_hint">Drop the anchor at your current position — you\'ll be alerted if the boat drifts beyond the radius.</string>
+    <string name="anchor_hint">Drop the anchor at your current position. You\'ll be alerted if the boat drifts beyond the radius.</string>
     <string name="anchor_set">Drop anchor</string>
     <string name="anchor_raise">Raise anchor</string>
     <string name="anchor_silence">Silence</string>
@@ -211,7 +211,7 @@
     <string name="notif_always">Also show without a trip</string>
     <string name="notif_always_hint">Shows the values while the app is running (also in the background). During a trip the foreground service shows them anyway.</string>
     <string name="notif_fields_title">Values</string>
-    <string name="notif_others">Independent of this: weather warnings (DWD), anchor watch, charging status and acknowledge alarms have their own notifications — you can turn each off in the Android app settings under “Notifications”.</string>
+    <string name="notif_others">Weather warnings (DWD), anchor watch, charging status and acknowledge alarms have their own notifications. You can turn each off in the Android app settings under “Notifications”.</string>
     <string name="notif_hint">Values shown in the trip notification (line 2 appears when expanded).</string>
     <string name="auto_pause">Auto-pause below current (A)</string>
     <string name="auto_pause_hint">0 or empty = off. Examples: 0.05, 0.5, 1.0</string>
@@ -232,7 +232,7 @@
     <string name="weather_radar_source">Data: Deutscher Wetterdienst</string>
 
     <!-- Charging mode -->
-    <string name="charge_mode">Charging – GPS off</string>
+    <string name="charge_mode">Charging, GPS off</string>
     <string name="charge_current">Charge current</string>
     <string name="charge_time_to_full">Full in</string>
     <string name="charge_full_at">Done at</string>
@@ -240,7 +240,7 @@
     <string name="charge_status_channel">Charging status</string>
     <string name="charge_notif_title">Charging</string>
     <string name="charge_full_title">Battery full</string>
-    <string name="charge_full_text">Charge current dropped off — %1$d %%.</string>
+    <string name="charge_full_text">Charge current dropped off: %1$d %%.</string>
     <string name="follow_position">Follow position</string>
 
     <!-- Trip times -->
@@ -272,15 +272,15 @@
     <!-- Versteckte Entwicklerwerkzeuge -->
     <string name="group_developer">Developer</string>
     <string name="cat_developer_desc">BLE diagnostic for bug reports</string>
-    <string name="dev_unlocked">Developer tools unlocked — see Settings</string>
+    <string name="dev_unlocked">Developer tools unlocked, see Settings</string>
     <string name="dev_countdown">%d more taps to unlock developer tools</string>
     <string name="diag_title">BLE diagnostic</string>
-    <string name="diag_intro">Scans without any filter, then tries every protocol BoatSpeedy knows on the battery you pick and records what comes back. Close the manufacturer app first — most BMS allow only one Bluetooth connection at a time. Share the report and attach it to your issue.</string>
+    <string name="diag_intro">Scans without any filter, then tries every protocol BoatSpeedy knows on the battery you pick and records what comes back. Close the manufacturer app first, most BMS allow only one Bluetooth connection at a time. Share the report and attach it to your issue.</string>
     <string name="diag_pick">Pick the battery</string>
     <string name="diag_no_name">(no name)</string>
     <string name="diag_share">Share report</string>
     <string name="dev_hide">Hide developer tools</string>
-    <string name="dev_hidden">Developer tools hidden — tap the version number in About seven times to bring them back</string>
+    <string name="dev_hidden">Developer tools hidden. Tap the version number in About seven times to bring them back.</string>
     <string name="dev_updates">Offer development builds</string>
     <string name="dev_updates_hint">The update check then also considers the rolling development build, not just full releases.</string>
     <string name="bat_history">History</string>
@@ -297,12 +297,12 @@
     <string name="nav_route">Route</string>
     <string name="nav_routing">Looking for a way through…</string>
     <string name="nav_clear">Remove destination</string>
-    <string name="nav_err_far">Too far for a route without stored map data. With tiles downloaded it goes up to 600 km — the straight line works either way.</string>
-    <string name="nav_err_busy">The map service is overloaded and not answering. Try again later — the straight line works right away.</string>
-    <string name="nav_err_offline">No connection to the map data. Out here that is normal — the straight line works without one.</string>
+    <string name="nav_err_far">Too far for a route without stored map data. With tiles downloaded it goes up to 600 km. The straight line works either way.</string>
+    <string name="nav_err_busy">The map service is overloaded. Please try again later. The straight line works right away.</string>
+    <string name="nav_err_offline">No connection to the map data. The straight line works without one.</string>
     <string name="nav_err_nodata">No waterways are mapped around here.</string>
-    <string name="nav_err_unconnected">No continuous waterway leads there — at least none that is mapped.</string>
-    <string name="nav_err_notwater">There is no navigable waterway near that spot — at least none on the map.</string>
+    <string name="nav_err_unconnected">The map shows no continuous waterway leading there.</string>
+    <string name="nav_err_notwater">The map shows no navigable waterway near that spot.</string>
     <string name="nav_arrived">Destination reached</string>
     <string name="bat_show_others">Show other devices (%1$d)</string>
     <string name="bat_hide_others">Hide other devices</string>
@@ -382,7 +382,7 @@
     <string name="mapdata_load_count">Download %1$d tiles</string>
     <string name="mapdata_complete">Area fully downloaded</string>
     <string name="mapdata_loading">Downloading %1$d of %2$d</string>
-    <string name="mapdata_failed">Not everything could be downloaded. Try again — only the missing tiles are fetched.</string>
+    <string name="mapdata_failed">Not everything was downloaded. Please try again, only the missing tiles are fetched.</string>
     <string name="mapdata_stored">On this device</string>
     <string name="mapdata_nothing">Nothing downloaded yet. Routing will ask the network for every destination.</string>
     <string name="mapdata_summary">%1$d tiles · %2$.1f MB</string>
@@ -413,7 +413,7 @@
     <string name="nav_move_start">Move start point here</string>
     <string name="nav_clear_start">Discard start point</string>
     <string name="nav_to_start">to start %1$s</string>
-    <string name="mapdata_outdated">%1$d tiles are older than the data on the server. Outdated tiles look complete but can have gaps — a route then breaks although the way exists.</string>
+    <string name="mapdata_outdated">%1$d tiles are older than the data on the server. Outdated tiles can have gaps, and a route then breaks although the way exists.</string>
     <string name="mapdata_refresh">Refresh %1$d tiles</string>
     <string name="map_orientation">Map orientation</string>
     <string name="map_north_up">North up</string>
