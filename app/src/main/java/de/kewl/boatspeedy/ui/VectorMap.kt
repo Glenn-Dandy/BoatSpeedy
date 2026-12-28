@@ -67,6 +67,8 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.geometry.LatLngQuad
+import org.maplibre.android.location.LocationIndicatorLayer
+import org.maplibre.android.location.LocationPropertyFactory
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
@@ -75,6 +77,7 @@ import org.maplibre.android.offline.OfflineManager
 import org.maplibre.android.storage.FileSource
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.layers.TransitionOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.ImageSource
 import org.maplibre.geojson.Feature
@@ -111,9 +114,51 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
 
     val zoom: Double get() = (map?.cameraPosition?.zoom ?: 0.0) + ZOOM_VERSATZ
 
+    /** Die Bootsebene des aktuellen Stils, siehe [bootszeichen]. */
+    var boot by mutableStateOf<LocationIndicatorLayer?>(null)
+        private set
+
     fun setzeStil(s: Style?) {
         bilder.clear()
+        boot = null
         stil = s
+    }
+
+    /**
+     * Der Stil, solange er gilt. MapLibre wirft, sobald man einen abgelösten anfasst, und beim
+     * Start löst das Design der App oft sofort das des Systems ab. Nie über eine Wartestelle merken.
+     */
+    private val gueltig: Style? get() = stil?.takeIf { it.isFullyLoaded }
+
+    /**
+     * Setzt das Symbol für die eigene Position. Das Boot ist eine eigene Ebene: Sie wechselt im
+     * selben Bild wie die Kamera. Als gewöhnliches Symbol käme es ein, zwei Bilder später an und
+     * zitterte beim Folgen.
+     */
+    fun bootszeichen(res: Int) {
+        val s = gueltig ?: return
+        ContextCompat.getDrawable(view.context, res)?.let { s.addImage("boot", it.alsBild(view.context)) }
+        if (boot != null) return
+        boot = LocationIndicatorLayer("boot").also {
+            it.setLocationTransition(TransitionOptions(0, 0))
+            it.setBearingTransition(TransitionOptions(0, 0))
+            it.setProperties(
+                LocationPropertyFactory.bearingImage("boot"),
+                LocationPropertyFactory.bearingImageSize(1f),
+                LocationPropertyFactory.accuracyRadius(0f),
+                LocationPropertyFactory.visibility("none"),
+            )
+            s.addLayer(it)
+        }
+    }
+
+    fun setzeBoot(lat: Double, lon: Double, kurs: Float) {
+        if (gueltig == null) return
+        boot?.setProperties(
+            LocationPropertyFactory.location(arrayOf(lat, lon, 0.0)),
+            LocationPropertyFactory.bearing(kurs.toDouble()),
+            LocationPropertyFactory.visibility("visible"),
+        )
     }
 
     /** Der sichtbare Ausschnitt, null solange die Karte nicht vermessen ist. */
@@ -167,12 +212,12 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
     }
 
     fun daten(quelle: String, objekte: List<Feature>) {
-        stil?.getSourceAs<GeoJsonSource>(quelle)?.setGeoJson(FeatureCollection.fromFeatures(objekte))
+        gueltig?.getSourceAs<GeoJsonSource>(quelle)?.setGeoJson(FeatureCollection.fromFeatures(objekte))
     }
 
     /** Meldet ein Symbol an, jedes nur einmal je Stil. */
     fun symbol(id: String, zeichnung: () -> Drawable?): String {
-        val s = stil ?: return id
+        val s = gueltig ?: return id
         if (bilder.add(id)) zeichnung()?.let { s.addImage(id, it.alsBild(view.context)) }
         return id
     }
@@ -180,12 +225,12 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
     fun symbol(res: Int): String = symbol("res-$res") { ContextCompat.getDrawable(view.context, res) }
 
     fun sichtbar(ebene: String, an: Boolean) {
-        stil?.getLayer(ebene)?.setProperties(PropertyFactory.visibility(if (an) "visible" else "none"))
+        gueltig?.getLayer(ebene)?.setProperties(PropertyFactory.visibility(if (an) "visible" else "none"))
     }
 
     /** Legt ein Bild (Radar, Blitze) auf seine Fläche, ohne Bild verschwindet es. */
     fun flaechenbild(id: String, bild: Bitmap?, box: GeoBox?, deckkraft: Float) {
-        val s = stil ?: return
+        val s = gueltig ?: return
         if (bild == null || box == null || bild.isRecycled) {
             s.removeLayer(id)
             s.removeSource(id)

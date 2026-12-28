@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import de.kewl.boatspeedy.R
 import de.kewl.boatspeedy.nav.DeadReckoner
 import de.kewl.boatspeedy.nav.GeoBox
@@ -45,11 +44,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.location.LocationIndicatorLayer
-import org.maplibre.android.location.LocationPropertyFactory
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.layers.TransitionOptions
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
@@ -508,25 +504,7 @@ fun OsmMap(
         reckoner.onFix(currentLat, currentLon, courseDeg, speedMs, System.currentTimeMillis())
     }
 
-    // Das Boot ist eine eigene Ebene: Sie wechselt im selben Bild wie die Kamera. Als
-    // gewöhnliches Symbol käme es ein, zwei Bilder später an und zitterte beim Folgen.
-    var boot by remember { mutableStateOf<LocationIndicatorLayer?>(null) }
-    LaunchedEffect(stil, positionIcon) {
-        val s = stil
-        if (s == null) { boot = null; return@LaunchedEffect }
-        ContextCompat.getDrawable(context, positionIcon)?.let { s.addImage("boot", it.alsBild(context)) }
-        boot = s.getLayerAs<LocationIndicatorLayer>("boot") ?: LocationIndicatorLayer("boot").also {
-            it.setLocationTransition(TransitionOptions(0, 0))
-            it.setBearingTransition(TransitionOptions(0, 0))
-            it.setProperties(
-                LocationPropertyFactory.bearingImage("boot"),
-                LocationPropertyFactory.bearingImageSize(1f),
-                LocationPropertyFactory.accuracyRadius(0f),
-                LocationPropertyFactory.visibility("none"),
-            )
-            s.addLayer(it)
-        }
-    }
+    LaunchedEffect(stil, positionIcon) { karte.bootszeichen(positionIcon) }
 
     /**
      * Wohin oben auf der Karte zeigt: in Fahrtrichtung oder nach Norden.
@@ -549,13 +527,7 @@ fun OsmMap(
         val m = karte.map ?: return
         val la = reckoner.lat
         val lo = reckoner.lon
-        if (la != null && lo != null && karte.stil != null) {
-            boot?.setProperties(
-                LocationPropertyFactory.location(arrayOf(la, lo, 0.0)),
-                LocationPropertyFactory.bearing(reckoner.headingDeg.toDouble()),
-                LocationPropertyFactory.visibility("visible"),
-            )
-        }
+        if (la != null && lo != null) karte.setzeBoot(la, lo, reckoner.headingDeg)
         val oben = obenDeg()
         if (!karte.kameraBelegt) {
             val folgt = follow && centered && la != null && lo != null
@@ -578,7 +550,7 @@ fun OsmMap(
     }
 
     val maleJetzt = rememberUpdatedState(male)
-    LaunchedEffect(karte.map, boot, currentLat == null, orientation, follow, centered) {
+    LaunchedEffect(karte.map, karte.boot, currentLat == null, orientation, follow, centered) {
         if (karte.map == null) return@LaunchedEffect
         // Einmal gleich: Wer steht und umschaltet, wartet sonst auf die nächste Messung.
         maleJetzt.value()
