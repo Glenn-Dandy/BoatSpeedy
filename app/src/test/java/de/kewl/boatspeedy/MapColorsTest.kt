@@ -19,14 +19,14 @@ class MapColorsTest {
     @Test
     fun `Wasser wird deutlich blau`() {
         val (r, g, b) = farbe(0xaa, 0xd3, 0xdf)
-        assertTrue("$r $g $b", r in 100..135 && g in 170..200 && b in 215..235)
+        assertTrue("$r $g $b", r in 90..115 && g in 172..192 && b in 212..230)
     }
 
     @Test
     fun `Strassen und Flaechen werden blass`() {
         // Hauptstrasse, Landstrasse, Wohngebiet
         for ((r, g, b) in listOf(Triple(0xfc, 0xd6, 0xa4), Triple(0xf7, 0xfa, 0xbf), Triple(0xe0, 0xdf, 0xdf))) {
-            assertTrue(farbe(r, g, b).all { it >= 195 })
+            assertTrue(farbe(r, g, b).all { it >= 185 })
         }
     }
 
@@ -35,13 +35,13 @@ class MapColorsTest {
         for ((r, g, b) in listOf(Triple(0xad, 0xd1, 0x9e), Triple(0xcd, 0xeb, 0xb0), Triple(0xc8, 0xfa, 0xcc))) {
             val (nr, ng, nb) = farbe(r, g, b)
             assertTrue("$nr $ng $nb", ng >= nr + 9 && ng >= nb + 9)
-            assertTrue("$nr $ng $nb", nr + ng + nb > r + g + b)
+            assertTrue("$nr $ng $nb", nr + ng + nb > r + g + b - 40)
         }
     }
 
     @Test
     fun `Schrift bleibt lesbar und die Deckkraft gleich`() {
-        assertTrue(farbe(0, 0, 0).all { it <= 85 })
+        assertTrue(farbe(0, 0, 0).all { it <= 60 })
         assertEquals(listOf(0f, 0f, 0f, 1f, 0f), hell.slice(15..19))
     }
 

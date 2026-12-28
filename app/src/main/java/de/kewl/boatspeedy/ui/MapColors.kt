@@ -8,14 +8,14 @@ import androidx.compose.ui.graphics.luminance
 import org.osmdroid.views.MapView
 
 /**
- * Farbmatrix für das helle Design (4 x 5, wie Android sie liest): alles blasser, Wasser
- * kräftig blau, Wald und Wiesen bleiben grün. Die Werte sind an die Farben der OSM-Karte
+ * Farbmatrix für das helle Design (4 x 5, wie Android sie liest): alles etwas blasser,
+ * Wasser kräftig blau, Wald und Wiesen bleiben grün, Weiß leicht gedämpft gegen Blenden. Die Werte sind an die Farben der OSM-Karte
  * angepasst, die Ergebnisse prüft MapColorsTest.
  */
 internal fun blasseKarteMatrix(): FloatArray = floatArrayOf(
-    2.091f, -0.232f, -1.191f, 0f, 77.5f,
-    0.762f, 0.479f, -0.565f, 0f, 83f,
-    0.281f, 0.001f, 0.41f, 0f, 83f,
+    2.193f, -0.336f, -1.099f, 0f, 45.6f,
+    0.628f, 0.581f, -0.437f, 0f, 51.4f,
+    0.117f, -0.007f, 0.673f, 0f, 52.8f,
     0f, 0f, 0f, 1f, 0f,
 )
 
