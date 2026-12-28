@@ -4,6 +4,7 @@
 - Neue Kachel „Kurs & Position“ (unter Dashboard, ab Werk aus): Kurs über Grund (COG) und Position in Grad und Dezimalminuten wie auf Seekarten. Ab 1 kn kommt der Kurs immer, darunter nur, wenn das Handy ihn auf ±10° genau meldet. Der Kurs ist über drei Messungen geglättet, etwa eine Sekunde. Ist sie an, steht oben SOG vor der Einheit.
 - Der Hinweis zum Verschieben der Kacheln ist klarer formuliert und steht mit Symbol in der Akzentfarbe.
 - Einstellungen, GPS: neben dem Kurs steht seine Genauigkeit, wenn das Handy sie meldet.
+- GPX-Import: Eine kaputte oder fremde Datei bringt die App nicht mehr zum Absturz, es kommt eine Meldung.
 
 ## Since 1.6.0
 
@@ -11,3 +12,4 @@
 - New tile "Course & position" (under Dashboard, off by default): course over ground (COG) and position in degrees and decimal minutes as on nautical charts. From 1 kn the course always shows, below that only when the phone reports it within ±10°. The course is smoothed over three fixes, about one second. With it on, SOG appears before the unit at the top.
 - The hint on moving tiles is worded more clearly and shown with an icon in the accent color.
 - Settings, GPS: the course shows its accuracy next to it when the phone reports one.
+- GPX import: a broken or foreign file no longer crashes the app, it shows a message instead.
