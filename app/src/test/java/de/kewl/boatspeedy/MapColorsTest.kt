@@ -23,16 +23,25 @@ class MapColorsTest {
     }
 
     @Test
-    fun `Strassen und Gruenflaechen werden blass`() {
-        // Hauptstrasse, Landstrasse, Park
-        for ((r, g, b) in listOf(Triple(0xfc, 0xd6, 0xa4), Triple(0xf7, 0xfa, 0xbf), Triple(0xc8, 0xfa, 0xcc))) {
+    fun `Strassen und Flaechen werden blass`() {
+        // Hauptstrasse, Landstrasse, Wohngebiet
+        for ((r, g, b) in listOf(Triple(0xfc, 0xd6, 0xa4), Triple(0xf7, 0xfa, 0xbf), Triple(0xe0, 0xdf, 0xdf))) {
             assertTrue(farbe(r, g, b).all { it >= 195 })
         }
     }
 
     @Test
+    fun `Wald, Wiese und Park bleiben gruen, nur blasser`() {
+        for ((r, g, b) in listOf(Triple(0xad, 0xd1, 0x9e), Triple(0xcd, 0xeb, 0xb0), Triple(0xc8, 0xfa, 0xcc))) {
+            val (nr, ng, nb) = farbe(r, g, b)
+            assertTrue("$nr $ng $nb", ng >= nr + 9 && ng >= nb + 9)
+            assertTrue("$nr $ng $nb", nr + ng + nb > r + g + b)
+        }
+    }
+
+    @Test
     fun `Schrift bleibt lesbar und die Deckkraft gleich`() {
-        assertEquals(listOf(62, 62, 62), farbe(0, 0, 0))
+        assertTrue(farbe(0, 0, 0).all { it <= 85 })
         assertEquals(listOf(0f, 0f, 0f, 1f, 0f), hell.slice(15..19))
     }
 

@@ -8,34 +8,16 @@ import androidx.compose.ui.graphics.luminance
 import org.osmdroid.views.MapView
 
 /**
- * Farbmatrix für das helle Design (4 x 5, wie Android sie liest): alles blass, Wasser kräftig.
- *
- * Wasser ist fast als einziges deutlich blauer als rot. Rot und Grün sinken deshalb mit dem
- * Abstand Blau minus Rot. Warme Farben laufen dabei ins Helle, weil bei 255 Schluss ist.
+ * Farbmatrix für das helle Design (4 x 5, wie Android sie liest): alles blasser, Wasser
+ * kräftig blau, Wald und Wiesen bleiben grün. Die Werte sind an die Farben der OSM-Karte
+ * angepasst, die Ergebnisse prüft MapColorsTest.
  */
-internal fun blasseKarteMatrix(): FloatArray {
-    val saettigung = 0.35f
-    val kontrast = 0.76f
-    val heller = 62f
-    val wasserRot = 1.7f
-    val wasserGruen = 0.55f
-
-    val grau = floatArrayOf(0.213f, 0.715f, 0.072f)
-    val m = FloatArray(20)
-    for (zeile in 0..2) {
-        for (spalte in 0..2) {
-            val eigen = if (zeile == spalte) saettigung else 0f
-            m[zeile * 5 + spalte] = kontrast * (grau[spalte] * (1 - saettigung) + eigen)
-        }
-        m[zeile * 5 + 4] = heller
-    }
-    m[0] += wasserRot
-    m[2] -= wasserRot
-    m[5] += wasserGruen
-    m[7] -= wasserGruen
-    m[18] = 1f
-    return m
-}
+internal fun blasseKarteMatrix(): FloatArray = floatArrayOf(
+    2.091f, -0.232f, -1.191f, 0f, 77.5f,
+    0.762f, 0.479f, -0.565f, 0f, 83f,
+    0.281f, 0.001f, 0.41f, 0f, 83f,
+    0f, 0f, 0f, 1f, 0f,
+)
 
 /**
  * Farbmatrix für das dunkle Design: Helligkeit umgekehrt, Farbtöne bleiben, Wasser leuchtet
