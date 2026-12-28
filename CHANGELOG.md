@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen an BoatSpeedy werden hier dokumentiert.
 
+## [1.6.1] - 2026-12-28
+
+### Neu
+- **Karte in eigenen Farben.** Am Tag sind Straßen und Flächen etwas blasser, das Wasser
+  ist kräftig blau, Uferwege bleiben gut sichtbar. Im dunklen Design ist auch die Karte
+  dunkel.
+- **Kachel „Kurs & Position"**, einzuschalten unter Einstellungen, Dashboard: Kurs über
+  Grund (COG) und Position in Grad und Dezimalminuten wie auf Seekarten. Ab 1 kn kommt der
+  Kurs immer, darunter nur, wenn das Handy ihn auf ±10° genau meldet. Er ist über drei
+  Messungen geglättet, etwa eine Sekunde. Mit der Kachel steht oben SOG vor der Einheit.
+- **Genauigkeit des Kurses** in den GPS-Einstellungen, wenn das Handy sie meldet.
+
+### Geändert
+- **Position nur noch über GPS**, auch für das Wetter ohne Fix.
+- Der Hinweis zum Verschieben der Kacheln und einige Meldungen sind klarer formuliert.
+
+### Behoben
+- **GPX-Import:** Eine kaputte oder fremde Datei bringt die App nicht mehr zum Absturz, es
+  kommt eine Meldung.
+
 ## [1.6.0] - 2026-11-15
 
 ### Neu
