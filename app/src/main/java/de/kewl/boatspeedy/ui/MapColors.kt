@@ -20,14 +20,14 @@ internal fun blasseKarteMatrix(): FloatArray = floatArrayOf(
 )
 
 /**
- * Farbmatrix für das dunkle Design: Helligkeit umgekehrt, Farbtöne bleiben, Wasser leuchtet
- * blau. Die Werte sind so gewählt, dass aus dem Wasserblau der OSM-Karte (#AAD3DF) genau
- * #19609E wird und Schwarz zu heller Schrift.
+ * Farbmatrix für das dunkle Design: Helligkeit umgekehrt, Wasser kräftig blau, das Umfeld
+ * neutral dunkel und die großen Straßen ocker. Mehr Leuchten im Wasser macht die Straßen rot,
+ * denn die Matrix wirkt immer auf die ganze Karte.
  */
 internal fun dunkleKarteMatrix(): FloatArray = floatArrayOf(
-    0.527f, -0.772f, -0.555f, 0f, 222f,
-    -0.876f, -0.193f, 0.269f, 0f, 226f,
-    -1.795f, -0.772f, 1.767f, 0f, 232f,
+    0.27f, -0.347f, -0.571f, 0f, 180.7f,
+    -0.234f, -0.233f, -0.232f, 0f, 204.8f,
+    -1.458f, -0.74f, 1.489f, 0f, 226.6f,
     0f, 0f, 0f, 1f, 0f,
 )
 
