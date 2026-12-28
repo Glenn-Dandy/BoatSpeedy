@@ -132,6 +132,19 @@ class ObstaclesInAreaTest {
         }
     }
 
+    /** Buhnen sind Linien im Wasser, aber kein Hindernis mit Ausrufezeichen. */
+    @Test
+    fun `Buhne kommt als Linie und nicht als Hindernis`() {
+        val dir = createTempDir("gebiet")
+        try {
+            kachel(dir, "n50e011", """{"type":"way","tags":{"man_made":"groyne"},"geometry":[{"lat":50.5,"lon":11.05},{"lat":50.5,"lon":11.06}]}""")
+            assertEquals(listOf(SperreArt.BUHNE), sperrenIn(dir, 50.4, 11.0, 50.6, 11.2).map { it.art })
+            assertTrue(WaterRouter.obstaclesIn(dir, 50.4, 11.0, 50.6, 11.2).isEmpty())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     /** Die Linien kommen auch, wenn das Nachbarfeld fehlt, und nur aus dem Blickfeld. */
     @Test
     fun `Wehr, Damm und Tor kommen als Linien`() {
