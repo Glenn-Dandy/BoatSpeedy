@@ -449,16 +449,16 @@ fun OsmMap(
         }
         return ziele.getOrNull(treffer(tipp.x, tipp.y, karte.aufSchirm(ziele.map { it.first }), TIPP_SYMBOL_DP * dichte))
     }
+    val seezeichenUnter = fun(tipp: android.graphics.PointF) = if (onSeamark == null) null else zeichen.getOrNull(
+        treffer(tipp.x, tipp.y, karte.aufSchirm(zeichen.map { it.first }), TIPP_SEEZEICHEN_DP * dichte) {
+            zeichen[it].third in NEBENZEICHEN
+        },
+    )
     val getippt = fun(ort: LatLng) {
         val tipp = karte.aufSchirm(ort.latitude, ort.longitude) ?: return
         symbolUnter(tipp)?.let { return it.second() }
 
-        if (onSeamark != null) {
-            val z = treffer(tipp.x, tipp.y, karte.aufSchirm(zeichen.map { it.first }), TIPP_SEEZEICHEN_DP * dichte) {
-                zeichen[it].third in NEBENZEICHEN
-            }
-            if (z >= 0) return onSeamark(zeichen[z].second)
-        }
+        seezeichenUnter(tipp)?.let { onSeamark?.invoke(it.second); return }
         if (bubbleText != null) {
             karte.spurpunkt(points, tipp, dichte)?.let {
                 blase = LatLon(it.lat, it.lon) to bubbleText(it)
@@ -467,7 +467,7 @@ fun OsmMap(
         }
         onTap?.invoke(ort.latitude, ort.longitude)
     }
-    SideEffect { karte.beimLoslassen = { p -> symbolUnter(p)?.let { karte.druecke(it.first) } } }
+    SideEffect { karte.beimLoslassen = { p -> (symbolUnter(p)?.first ?: seezeichenUnter(p)?.first)?.let(karte::zeigeTreffer) } }
     val beimTippen = rememberUpdatedState(getippt)
     val beimHalten = rememberUpdatedState(onLongPress)
     DisposableEffect(karte.map) {

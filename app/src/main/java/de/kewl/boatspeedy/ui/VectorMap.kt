@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
@@ -123,7 +124,7 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
 
     /**
      * Der Finger hat kurz getippt und ist wieder weg. Der eigentliche Klick kommt erst, wenn kein
-     * Doppeltipp mehr folgen kann. In diese Pause passt [druecke], danach deckt das Fenster alles zu.
+     * Doppeltipp mehr folgen kann. In diese Pause passt [zeigeTreffer], danach deckt das Fenster alles zu.
      */
     var beimLoslassen: (PointF) -> Unit = {}
     private val bilder = HashMap<String, Bitmap>()
@@ -133,6 +134,9 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
 
     /** Das Symbol, das gerade unter dem Finger nachgibt. */
     var druck by mutableStateOf<Druck?>(null)
+
+    /** Um diese Stelle läuft gerade ein Ring, siehe [zeigeTreffer]. */
+    var ring by mutableStateOf<Ring?>(null)
 
     val zoom: Double get() = (map?.cameraPosition?.zoom ?: 0.0) + ZOOM_VERSATZ
 
@@ -249,12 +253,15 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
         return id
     }
 
-    /** Lässt das Symbol an dieser Stelle kurz nachgeben. Steht dort keines von uns, geschieht nichts. */
-    fun druecke(ort: LatLon) {
+    /**
+     * Zeigt, was der Tipp getroffen hat: Ein eigenes Symbol gibt nach. Seezeichen stecken fest im
+     * Bild von OpenSeaMap, um sie läuft ein Ring.
+     */
+    fun zeigeTreffer(ort: LatLon) {
         val id = ortsname(ort.lat, ort.lon)
-        val ebene = DRUECKBAR.firstOrNull { gezeigt[it]?.containsKey(id) == true } ?: return
-        val bild = bilder[gezeigt[ebene]?.get(id)] ?: return
-        druck = Druck(ort, bild, ebene)
+        val ebene = DRUECKBAR.firstOrNull { gezeigt[it]?.containsKey(id) == true }
+        val bild = ebene?.let { bilder[gezeigt[it]?.get(id)] }
+        if (ebene != null && bild != null) druck = Druck(ort, bild, ebene) else ring = Ring(ort)
     }
 
     /** Blendet das Symbol [verdeckt] aus und alle anderen ein. */
@@ -299,6 +306,9 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
         s.addLayerBelow(ebene, if (id == EBENE_RADAR && s.getLayer(EBENE_BLITZE) != null) EBENE_BLITZE else EBENE_STROEMUNG)
     }
 }
+
+/** Absichtlich ohne Vergleich nach Inhalt: Derselbe Ort noch einmal getippt startet neu. */
+internal class Ring(val ort: LatLon)
 
 internal class Druck(val ort: LatLon, val bild: Bitmap, val ebene: String)
 
@@ -470,6 +480,7 @@ internal fun Kartenansicht(
     Box(modifier) {
         AndroidView(factory = { karte.view }, modifier = Modifier.fillMaxSize())
         karte.druck?.let { Druecken(karte, it) }
+        karte.ring?.let { Trefferring(karte, it) }
         if (blase != null) Sprechblase(karte, blase.first, blase.second, beimSchliessen)
         if (karte.interaktiv) {
             Zoomknoepfe(karte, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
@@ -522,6 +533,25 @@ private fun Druecken(karte: Karte, druck: Druck) {
         val b = bild.width * groesse
         val h = bild.height * groesse
         translate(s.x - b / 2, s.y - h / 2) { scale(groesse, groesse, Offset.Zero) { drawImage(bild) } }
+    }
+}
+
+/** Weiß mit dunklem Rand, damit der Ring auf Wasser und Land bei Tag und Nacht zu sehen ist. */
+@Composable
+private fun Trefferring(karte: Karte, ring: Ring) {
+    var weit by remember(ring) { mutableFloatStateOf(0f) }
+    LaunchedEffect(ring) {
+        animate(0f, 1f, animationSpec = tween(320)) { w, _ -> weit = w }
+        karte.ring = null
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        karte.bewegung.intValue
+        val s = karte.aufSchirm(ring.ort.lat, ring.ort.lon) ?: return@Canvas
+        val radius = (14 + 18 * weit).dp.toPx()
+        // Erst zum Schluss verblassen, sonst sieht man ihn auf dem Wasser kaum.
+        val deckung = ((1f - weit) * 2f).coerceAtMost(1f)
+        drawCircle(Color(0xFF12323F), radius, Offset(s.x, s.y), deckung, Stroke(5.5.dp.toPx()))
+        drawCircle(Color.White, radius, Offset(s.x, s.y), deckung, Stroke(3.dp.toPx()))
     }
 }
 

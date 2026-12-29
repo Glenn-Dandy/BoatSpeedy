@@ -215,7 +215,7 @@ internal fun vektorStil(p: Kartenpalette): String {
 
     // Pegel und Meldungen zuoberst, sie tragen ihre Auskunft sichtbar. Darüber nur das Boot.
     symbole("schilder", platz = true)
-    // Ohne Übergang, sonst blendet MapLibre das gedrückte Symbol erst langsam aus, siehe Karte.druecke.
+    // Ohne Übergang, sonst blendet MapLibre das gedrückte Symbol erst langsam aus, siehe Karte.zeigeTreffer.
     val sofort = mapOf("icon-opacity-transition" to JSONObject().put("duration", 0).put("delay", 0))
     symbole("hindernisse", platz = true, paint = sofort)
     symbole("meldungen", platz = true, paint = sofort)
