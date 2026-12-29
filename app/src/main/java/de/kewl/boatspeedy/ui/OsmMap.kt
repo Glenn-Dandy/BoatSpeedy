@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -438,12 +439,7 @@ fun OsmMap(
      * Wem gilt der Tipp? Dem nächsten Pegel, Bauwerk oder der nächsten Meldung, danach erst den
      * Seezeichen: An einer Schleuse liegen oft Hafen, Slip und Tonne und fingen ihn sonst ab.
      */
-    val getippt = fun(ort: LatLng) {
-        val tipp = karte.aufSchirm(ort.latitude, ort.longitude) ?: return
-        val radius = TIPP_SYMBOL_DP * dichte
-        fun suche(orte: List<LatLon>, r: Float = radius, nachrangig: (Int) -> Boolean = { false }) =
-            treffer(tipp.x, tipp.y, karte.aufSchirm(orte), r, nachrangig)
-
+    val symbolUnter = fun(tipp: android.graphics.PointF): Pair<LatLon, () -> Unit>? {
         // Nur was zu sagen hat, ist antippbar. Ein Tor ohne Merkmale öffnete ein leeres Fenster.
         val ziele = ArrayList<Pair<LatLon, () -> Unit>>()
         if (onGauge != null) gauges.forEach { g -> ziele += LatLon(g.lat, g.lon) to { onGauge(g) } }
@@ -451,11 +447,16 @@ fun OsmMap(
         if (onObstacle != null) obstacles.forEach { o ->
             if (o.hasInfo || o in obstaclesWithNotices) ziele += LatLon(o.lat, o.lon) to { onObstacle(o) }
         }
-        val i = suche(ziele.map { it.first })
-        if (i >= 0) return ziele[i].second()
+        return ziele.getOrNull(treffer(tipp.x, tipp.y, karte.aufSchirm(ziele.map { it.first }), TIPP_SYMBOL_DP * dichte))
+    }
+    val getippt = fun(ort: LatLng) {
+        val tipp = karte.aufSchirm(ort.latitude, ort.longitude) ?: return
+        symbolUnter(tipp)?.let { return it.second() }
 
         if (onSeamark != null) {
-            val z = suche(zeichen.map { it.first }, TIPP_SEEZEICHEN_DP * dichte) { zeichen[it].third in NEBENZEICHEN }
+            val z = treffer(tipp.x, tipp.y, karte.aufSchirm(zeichen.map { it.first }), TIPP_SEEZEICHEN_DP * dichte) {
+                zeichen[it].third in NEBENZEICHEN
+            }
             if (z >= 0) return onSeamark(zeichen[z].second)
         }
         if (bubbleText != null) {
@@ -466,6 +467,7 @@ fun OsmMap(
         }
         onTap?.invoke(ort.latitude, ort.longitude)
     }
+    SideEffect { karte.beimLoslassen = { p -> symbolUnter(p)?.let { karte.druecke(it.first) } } }
     val beimTippen = rememberUpdatedState(getippt)
     val beimHalten = rememberUpdatedState(onLongPress)
     DisposableEffect(karte.map) {

@@ -3,18 +3,21 @@ package de.kewl.boatspeedy.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
+import android.graphics.Canvas as BildCanvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.drawable.Drawable
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -34,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +45,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +83,7 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.offline.OfflineManager
 import org.maplibre.android.storage.FileSource
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.TransitionOptions
@@ -85,6 +94,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import java.io.File
+import kotlin.math.hypot
 
 /**
  * MapLibre zählt Zoomstufen für Kacheln von 512 Punkten, OpenStreetMap für 256. Dieselbe Ansicht
@@ -110,7 +120,19 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
     /** Finger oder Kamerafahrt am Werk: Dann schiebt die Koppelnavigation nicht dazwischen. */
     var kameraBelegt = false
     var beimZiehen: () -> Unit = {}
-    private val bilder = HashSet<String>()
+
+    /**
+     * Der Finger hat kurz getippt und ist wieder weg. Der eigentliche Klick kommt erst, wenn kein
+     * Doppeltipp mehr folgen kann. In diese Pause passt [druecke], danach deckt das Fenster alles zu.
+     */
+    var beimLoslassen: (PointF) -> Unit = {}
+    private val bilder = HashMap<String, Bitmap>()
+
+    /** Welches Bild an welcher Stelle steht, je Ebene. Nur für [druecke]. */
+    private val gezeigt = HashMap<String, Map<String, String>>()
+
+    /** Das Symbol, das gerade unter dem Finger nachgibt. */
+    var druck by mutableStateOf<Druck?>(null)
 
     val zoom: Double get() = (map?.cameraPosition?.zoom ?: 0.0) + ZOOM_VERSATZ
 
@@ -121,6 +143,7 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
     fun setzeStil(s: Style?) {
         bilder.clear()
         boot = null
+        druck = null
         stil = s
     }
 
@@ -212,14 +235,37 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
     }
 
     fun daten(quelle: String, objekte: List<Feature>) {
+        if (quelle in DRUECKBAR) gezeigt[quelle] = objekte.associate { it.getStringProperty("ort") to it.getStringProperty("bild") }
         gueltig?.getSourceAs<GeoJsonSource>(quelle)?.setGeoJson(FeatureCollection.fromFeatures(objekte))
     }
 
     /** Meldet ein Symbol an, jedes nur einmal je Stil. */
     fun symbol(id: String, zeichnung: () -> Drawable?): String {
         val s = gueltig ?: return id
-        if (bilder.add(id)) zeichnung()?.let { s.addImage(id, it.alsBild(view.context)) }
+        if (id !in bilder) zeichnung()?.alsBild(view.context)?.let {
+            bilder[id] = it
+            s.addImage(id, it)
+        }
         return id
+    }
+
+    /** Lässt das Symbol an dieser Stelle kurz nachgeben. Steht dort keines von uns, geschieht nichts. */
+    fun druecke(ort: LatLon) {
+        val id = ortsname(ort.lat, ort.lon)
+        val ebene = DRUECKBAR.firstOrNull { gezeigt[it]?.containsKey(id) == true } ?: return
+        val bild = bilder[gezeigt[ebene]?.get(id)] ?: return
+        druck = Druck(ort, bild, ebene)
+    }
+
+    /** Blendet das Symbol [verdeckt] aus und alle anderen ein. */
+    fun verdecke(verdeckt: Druck?) {
+        for (ebene in DRUECKBAR) {
+            val deckung = if (verdeckt?.ebene != ebene) Expression.literal(1f) else Expression.switchCase(
+                Expression.eq(Expression.get("ort"), Expression.literal(ortsname(verdeckt.ort.lat, verdeckt.ort.lon))),
+                Expression.literal(0f), Expression.literal(1f),
+            )
+            gueltig?.getLayer(ebene)?.setProperties(PropertyFactory.iconOpacity(deckung))
+        }
     }
 
     fun symbol(res: Int): String = symbol("res-$res") { ContextCompat.getDrawable(view.context, res) }
@@ -254,9 +300,17 @@ internal class Karte(val view: MapView, val interaktiv: Boolean) {
     }
 }
 
+internal class Druck(val ort: LatLon, val bild: Bitmap, val ebene: String)
+
+/** Ebenen mit antippbaren Symbolen, die oberste zuerst. */
+private val DRUECKBAR = listOf("meldungen", "hindernisse")
+
+private fun ortsname(lat: Double, lon: Double) = "$lat,$lon"
+
 internal fun punkt(lat: Double, lon: Double, bild: String, vararg mehr: Pair<String, Any>): Feature =
     Feature.fromGeometry(Point.fromLngLat(lon, lat)).apply {
         addStringProperty("bild", bild)
+        addStringProperty("ort", ortsname(lat, lon))
         mehr.forEach { (k, v) -> if (v is Number) addNumberProperty(k, v) else addStringProperty(k, v.toString()) }
     }
 
@@ -277,7 +331,7 @@ private fun stroemungsWinkel(context: Context, farbe: Int): Bitmap {
         density = context.resources.displayMetrics.densityDpi
         val m = k / 2f
         val form = Path().apply { moveTo(m - 3 * d, m - 6 * d); lineTo(m + 3 * d, m); lineTo(m - 3 * d, m + 6 * d) }
-        Canvas(this).drawPath(form, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        BildCanvas(this).drawPath(form, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = farbe
             style = Paint.Style.STROKE
             strokeWidth = 3f * d
@@ -372,10 +426,21 @@ internal fun rememberKarte(interaktiv: Boolean): Karte {
             m.addOnCameraMoveListener { karte.bewegung.intValue++ }
             karte.map = m
         }
+        val spiel = ViewConfiguration.get(context).scaledTouchSlop
+        var start: PointF? = null
         if (interaktiv) karte.view.setOnTouchListener { _, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> karte.beruehrt.intValue++
-                MotionEvent.ACTION_MOVE -> karte.beimZiehen()
+                MotionEvent.ACTION_DOWN -> {
+                    karte.beruehrt.intValue++
+                    start = PointF(e.x, e.y)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    start?.let { if (hypot(e.x - it.x, e.y - it.y) > spiel) start = null }
+                    karte.beimZiehen()
+                }
+                MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> start = null
+                MotionEvent.ACTION_UP ->
+                    if (e.eventTime - e.downTime < ViewConfiguration.getLongPressTimeout()) start?.let { karte.beimLoslassen(it) }
             }
             false
         }
@@ -404,6 +469,7 @@ internal fun Kartenansicht(
 ) {
     Box(modifier) {
         AndroidView(factory = { karte.view }, modifier = Modifier.fillMaxSize())
+        karte.druck?.let { Druecken(karte, it) }
         if (blase != null) Sprechblase(karte, blase.first, blase.second, beimSchliessen)
         if (karte.interaktiv) {
             Zoomknoepfe(karte, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp))
@@ -418,6 +484,44 @@ internal fun Kartenansicht(
                     .padding(horizontal = 4.dp),
             )
         }
+    }
+}
+
+/**
+ * Das angetippte Symbol gibt nach und springt zurück. Gezeichnet wird es über der Karte, solange
+ * ist das echte ausgeblendet: MapLibre legt die Symbole bei jeder neuen Größe neu an und ruckelte.
+ */
+@Composable
+private fun Druecken(karte: Karte, druck: Druck) {
+    var groesse by remember(druck) { mutableFloatStateOf(1f) }
+    val bild = remember(druck) { druck.bild.asImageBitmap() }
+    LaunchedEffect(druck) {
+        karte.verdecke(druck)
+        var eingedrueckt = false
+        var zurueck = false
+        animate(1f, 1f, animationSpec = keyframes {
+            durationMillis = 240
+            0.78f at 96
+            1.07f at 180
+        }) { g, _ ->
+            groesse = g
+            if (g < 0.85f) eingedrueckt = true
+            // Ab hier deckt das gezeichnete Symbol das echte ganz zu, der Wechsel bleibt unsichtbar.
+            if (eingedrueckt && !zurueck && g >= 1f) {
+                zurueck = true
+                karte.verdecke(null)
+            }
+        }
+        if (!zurueck) karte.verdecke(null)
+        delay(120)
+        karte.druck = null
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        karte.bewegung.intValue
+        val s = karte.aufSchirm(druck.ort.lat, druck.ort.lon) ?: return@Canvas
+        val b = bild.width * groesse
+        val h = bild.height * groesse
+        translate(s.x - b / 2, s.y - h / 2) { scale(groesse, groesse, Offset.Zero) { drawImage(bild) } }
     }
 }
 

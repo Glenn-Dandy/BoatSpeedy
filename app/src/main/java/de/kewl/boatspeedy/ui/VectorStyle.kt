@@ -215,8 +215,10 @@ internal fun vektorStil(p: Kartenpalette): String {
 
     // Pegel und Meldungen zuoberst, sie tragen ihre Auskunft sichtbar. Darüber nur das Boot.
     symbole("schilder", platz = true)
-    symbole("hindernisse", platz = true)
-    symbole("meldungen", platz = true)
+    // Ohne Übergang, sonst blendet MapLibre das gedrückte Symbol erst langsam aus, siehe Karte.druecke.
+    val sofort = mapOf("icon-opacity-transition" to JSONObject().put("duration", 0).put("delay", 0))
+    symbole("hindernisse", platz = true, paint = sofort)
+    symbole("meldungen", platz = true, paint = sofort)
     // Die Stange steht nicht ganz links im Bild, also rückt die Fahne um ihren Rand herüber.
     val fahnenversatz = JSONArray(listOf(
         "case", JSONArray(listOf("==", feld("anker"), "bottom-left")),
